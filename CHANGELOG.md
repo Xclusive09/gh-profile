@@ -10,13 +10,40 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [1.1.0] - Unreleased
+
+### Fixed
+
+- Built-in plugins were never registered, and `--enable-plugin` / `--disable-plugin` were ignored
+- `template` and `output` from the config file were always overridden by flag defaults
+- `github.*` and `customize.show*` config options had no effect
+- Configs with `$schemaVersion` were rejected
+- `beforeRender` and `afterRender` plugin hooks never ran from the CLI
+- A plugin that failed to start ended the whole process
+- Without a terminal (CI, pipes), `generate` exited successfully without writing a file
+- Reaching the GitHub rate limit could hang the command
+- Compiled builds could not load custom templates written in JavaScript
+- Names and bios containing HTML, locations containing `-` or `_`, and websites without `https://` broke the output
+- A section added by a plugin could be swallowed by the template's closing HTML
+- `minimal` and `stats-heavy` featured forks and archived repositories
+
 ### Added
 
+- `--tools` and `--config` flags; `tools` and `pluginsPath` config options
+- `preview` accepts the same template, tools, plugin and config options as `generate`
+- `includePrivate`, for a token that belongs to the same user
+- Library API: `import { generateReadme } from 'gh-profile'`
+- Specific messages and exit codes for unknown users, bad tokens, rate limits and invalid configs
+- `--local` downloads the README's images into `assets/`
 - **Resilience-First Architecture**: Implemented **Hybrid Rendering** across all templates. All dynamic image sections (Stats, Languages, Performance) now include Markdown text/table fallbacks to ensure profile readability during external service outages.
 - **Stable Core Metrics**: Shifted total stars, forks, and followers to `shields.io` badges for guaranteed reliability.
 
 ### Changed
 
+- Built-in plugins are off by default, because the templates already have those sections
+- The same data gives the same README; image URLs no longer contain a timestamp
+- Removed table columns that always said "Active", and tool icons the user never listed
+- `customize.sections` never worked and now prints a warning
 - **v1.0.0 Aesthetic Finalization**: Comprehensive update to `minimal`, `stats-heavy`, and `showcase` for a professional, "boostfull" look.
 - **Interactive Tech Stack**: The CLI now prompts you to enter your favorite tools and frameworks (e.g., `git,react,docker`) during profile generation, ensuring your specific stack is highlighted.
 - **Provider Swap**: Replaced `github-readme-stats` with `github-readme-stats-one` to resolve service outages.
