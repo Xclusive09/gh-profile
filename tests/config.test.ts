@@ -23,9 +23,44 @@ describe('Config', () => {
     }
   });
 
-  it('returns empty object when no config exists', async () => {
+  it('returns defaults when no config exists', async () => {
     const config = await loadConfig();
-    expect(config).toMatchObject({});
+    expect(config.template).toBeUndefined();
+    expect(config.github.includePrivate).toBe(false);
+    expect(config.customize.showStats).toBe(true);
+    expect(config.plugins).toEqual({});
+  });
+
+  it('fails when an explicitly named config is missing', async () => {
+    await expect(loadConfig({ configPath: 'nope.json' })).rejects.toThrow(
+      /not found/,
+    );
+  });
+
+  it('accepts a versioned config and fills in missing nested values', async () => {
+    await writeFile(
+      configPath,
+      JSON.stringify({ $schemaVersion: 2, github: { pinnedRepos: ['a'] } }),
+    );
+    const config = await loadConfig({ configPath: TEST_CONFIG });
+    expect(config.github).toEqual({
+      includePrivate: false,
+      excludeRepos: [],
+      pinnedRepos: ['a'],
+    });
+  });
+
+  it('names every invalid value', async () => {
+    await writeFile(
+      configPath,
+      JSON.stringify({
+        plugins: { stats: 'yes' },
+        github: { excludeRepos: 'x' },
+      }),
+    );
+    await expect(loadConfig({ configPath: TEST_CONFIG })).rejects.toThrow(
+      /"plugins"[\s\S]*"github.excludeRepos"/,
+    );
   });
 
   it('loads valid config file', async () => {
