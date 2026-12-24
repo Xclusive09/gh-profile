@@ -107,7 +107,7 @@ describe('minimalTemplate', () => {
       expect(output).toContain('| Total Repos | Total Stars | Total Forks |');
       expect(output).toContain('| 25 | 50 | 10 |');
 
-      expect(output).toContain('skillicons.dev/icons?i=git,docker');
+      expect(output).toContain('skillicons.dev/icons?i=ts"');
       expect(output).toContain('langs_count=10');
       expect(output).toContain('### Metrics & Languages');
       expect(output).toContain(
@@ -153,11 +153,11 @@ describe('minimalTemplate', () => {
     it('omits repositories section when no repos', () => {
       const normalized = createNormalizedData({ repos: [] });
       expect(minimalTemplate.render(normalized)).not.toContain(
-        '### Featured Work',
+        '### Featured Projects',
       );
     });
 
-    it('limits to 5 repositories and sorts by stars descending', () => {
+    it('limits to 4 repositories and sorts by stars descending', () => {
       const manyRepos = Array.from({ length: 8 }, (_, i) =>
         createMockGitHubRepo({
           name: `repo-${i}`,

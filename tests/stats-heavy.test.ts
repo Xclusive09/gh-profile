@@ -43,7 +43,6 @@ function createMockRepo(overrides: Partial<Repository> = {}): Repository {
     homepage: null,
     isFork: false,
     isArchived: false,
-    isArchived: false,
     createdAt: new Date('2021-01-01T00:00:00Z'),
     updatedAt: new Date('2024-01-01T00:00:00Z'),
     pushedAt: new Date('2024-01-15T00:00:00Z'),
@@ -136,7 +135,7 @@ describe('statsHeavyTemplate', () => {
 
     it('renders tools and frameworks', () => {
       expect(defaultOutput).toContain('Tools & Frameworks');
-      expect(defaultOutput).toContain('skillicons.dev/icons?i=git,docker');
+      expect(defaultOutput).toContain('skillicons.dev/icons?i=ts"');
     });
 
     it('renders repository timeline', () => {

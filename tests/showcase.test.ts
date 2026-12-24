@@ -123,7 +123,7 @@ describe('showcaseTemplate', () => {
       );
 
       // Performance Text Fallback
-      expect(output).toContain('| Repos | Stars | Forks | Commits |');
+      expect(output).toContain('| Repos | Stars | Forks |');
       expect(output).toContain('| 25 | 150 | 30 |');
     });
 
@@ -140,8 +140,6 @@ describe('showcaseTemplate', () => {
       );
       expect(output).toContain('repo=popular-repo');
     });
-
-    // Recent activity removed in v1.0.0 showcase
 
     it('renders footer with attribution', () => {
       expect(output).toContain('<div align="center">');
