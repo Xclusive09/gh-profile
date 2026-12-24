@@ -1,51 +1,45 @@
 import { Command } from 'commander';
+import { loadConfig } from '../../config/loadConfig.js';
+import { ExitCode, GhProfileError } from '../../core/errors.js';
 import { templateRegistry } from '../../templates/index.js';
-import { logger } from '../logger.js';
-import type { TemplateCategory } from '../../templates/types.js';
+import {
+  TEMPLATE_CATEGORIES,
+  type TemplateCategory,
+} from '../../templates/types.js';
+import { logger } from '../../core/logger.js';
 
-const VALID_CATEGORIES: TemplateCategory[] = ['developer', 'designer', 'founder', 'generic'];
+export function createTemplatesCommand(): Command {
+  return new Command('templates')
+    .description('List available templates')
+    .option('-c, --category <category>', 'filter by category')
+    .action(async ({ category }: { category?: string }) => {
+      if (
+        category &&
+        !TEMPLATE_CATEGORIES.includes(category as TemplateCategory)
+      ) {
+        throw new GhProfileError(
+          `Invalid category: "${category}"\nValid categories: ${TEMPLATE_CATEGORIES.join(', ')}`,
+          ExitCode.InvalidArguments,
+        );
+      }
 
-export function createTemplatesCommand() {
-    return new Command('templates')
-        .description('List available templates')
-        .option('-c, --category <category>', 'filter by category')
-        .action((options) => {
-            const { category } = options;
+      const config = await loadConfig();
+      await templateRegistry.loadLocalTemplates(config.templatesPath);
+      const templates = templateRegistry
+        .listMetadata()
+        .filter((t) => !category || t.category === category);
 
-            // Validate category if provided
-            if (category && !VALID_CATEGORIES.includes(category as TemplateCategory)) {
-                logger.error(
-                    `Invalid category: "${category}"\nValid categories: ${VALID_CATEGORIES.join(', ')}`
-                );
-                process.exit(1);
-            }
+      if (templates.length === 0) {
+        logger.info(`No templates found for category: ${category}`);
+        return;
+      }
 
-            // Get templates, optionally filtered by category
-            const templates = templateRegistry.listMetadata()
-                .filter(t => !category || t.category === category);
-
-            // Handle no results
-            if (templates.length === 0) {
-                if (category) {
-                    logger.info(`No templates found for category: ${category}`);
-                } else {
-                    logger.info('No templates available');
-                }
-                return;
-            }
-
-            // Display results
-            logger.header(category
-                ? `Templates (${category})`
-                : 'All Templates'
-            );
-            logger.newline();
-
-            templates.forEach(t => {
-                logger.info(`${t.name} (${t.id})`);
-                logger.dim(`  Category: ${t.category}`);
-                logger.dim(`  ${t.description}`);
-                logger.newline();
-            });
-        });
+      logger.header(category ? `Templates (${category})` : 'All Templates');
+      for (const t of templates) {
+        logger.info(`${t.name} (${t.id})`);
+        logger.dim(`  Category: ${t.category}`);
+        logger.dim(`  ${t.description}`);
+        logger.newline();
+      }
+    });
 }

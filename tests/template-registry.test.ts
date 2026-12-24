@@ -1,143 +1,83 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import type { Template, TemplateMetadata, TemplateCategory } from '../src/templates/types.js';
-import type { NormalizedData } from '../src/core/normalize.js';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { loadLocalPlugins } from '../src/plugins/loadPlugins.js';
+import { TemplateRegistry } from '../src/templates/index.js';
+import { minimalTemplate } from '../src/templates/minimal.js';
 
-import { TemplateRegistry } from '../src/templates/registry.js';
+let dir: string;
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'gh-profile-'));
+});
+afterEach(() => rm(dir, { recursive: true }));
 
-function createMockTemplate(
-    overrides: Partial<TemplateMetadata> = {},
-): Template {
-    return {
-        metadata: {
-            id: 'mock-template',
-            name: 'Mock Template',
-            description: 'A mock template for testing',
-            category: 'generic' as TemplateCategory,
-            version: '1.0.0',
-            ...overrides,
-        },
-        render: (data: NormalizedData) => `# ${data.profile.name ?? 'User'}`,
-    };
+async function write(path: string, content: string | object): Promise<void> {
+  await mkdir(join(dir, path, '..'), { recursive: true });
+  await writeFile(
+    join(dir, path),
+    typeof content === 'string' ? content : JSON.stringify(content),
+  );
 }
 
-describe('Template Registry', () => {
-    let registry: TemplateRegistry;
+const meta = {
+  id: 'mine',
+  name: 'Mine',
+  description: 'd',
+  category: 'generic',
+  version: '1.0.0',
+};
+const render = 'export default (data) => `# ${data.profile.name}`;';
 
-    beforeEach(() => {
-        registry = new TemplateRegistry();
-    });
+describe('TemplateRegistry', () => {
+  it('starts with the built-in templates', () => {
+    const ids = new TemplateRegistry().listMetadata().map((t) => t.id);
+    expect(ids).toEqual(['minimal', 'showcase', 'stats-heavy']);
+  });
 
-    describe('Loading Order', () => {
-        it('loads built-in templates before local templates', async () => {
-            const builtInTemplate = createMockTemplate({
-                id: 'built-in',
-                category: 'developer' as TemplateCategory,
-            });
+  it('rejects duplicate ids', () => {
+    expect(() => new TemplateRegistry().register(minimalTemplate)).toThrow(
+      /already registered/,
+    );
+  });
 
-            const localTemplate = createMockTemplate({
-                id: 'local',
-                category: 'generic' as TemplateCategory,
-            });
+  it('loads valid local templates and skips broken ones', async () => {
+    await write('good/meta.json', meta);
+    await write('good/index.mjs', render);
+    await write('bad-category/meta.json', { ...meta, id: 'x', category: 'no' });
+    await write('bad-category/index.mjs', render);
+    await write('no-id/meta.json', { name: 'x' });
+    await write('no-id/index.mjs', render);
+    await write('no-index/meta.json', { ...meta, id: 'y' });
+    await write('no-render/meta.json', { ...meta, id: 'z' });
+    await write('no-render/index.mjs', 'export const a = 1;');
 
-            vi.spyOn(registry, 'loadBuiltInTemplates').mockResolvedValue([builtInTemplate]);
-            vi.spyOn(registry, 'loadLocalTemplates').mockResolvedValue([localTemplate]);
+    const registry = new TemplateRegistry();
+    await registry.loadLocalTemplates(dir);
 
-            await registry.initializeRegistry();
+    expect(registry.listMetadata()).toHaveLength(4);
+    expect(registry.get('mine')?.metadata.source).toBe('local');
+  });
+});
 
-            const templates = registry.getAllTemplates();
+describe('loadLocalPlugins', () => {
+  it('loads files and folders and skips broken plugins', async () => {
+    const plugin = (id: string) =>
+      `export default { metadata: { id: '${id}', name: 'n', description: 'd', version: '1', author: 'a' }, render: (c) => c };`;
+    await write('a.mjs', plugin('a'));
+    await write('b/package.json', { type: 'module', main: 'main.js' });
+    await write('b/main.js', plugin('b'));
+    await write('broken.mjs', 'throw new Error("no");');
+    await write('not-a-plugin.mjs', 'export default {};');
+    await write('notes.txt', 'ignored');
 
-            expect(templates[0].metadata.id).toBe('built-in');
-            expect(templates[1].metadata.id).toBe('local');
-        });
+    const plugins = await loadLocalPlugins(dir);
+    expect(plugins.map((p) => p.metadata.id)).toEqual(['a', 'b']);
+  });
 
-        it('preserves alphabetical order within each source group', async () => {
-            const builtInTemplates = [
-                createMockTemplate({ id: 'zebra', source: 'built-in' }),
-                createMockTemplate({ id: 'alpha', source: 'built-in' }),
-            ];
-
-            const localTemplates = [
-                createMockTemplate({ id: 'yankee', source: 'local' }),
-                createMockTemplate({ id: 'bravo', source: 'local' }),
-            ];
-
-            vi.spyOn(registry, 'loadBuiltInTemplates').mockResolvedValue(builtInTemplates);
-            vi.spyOn(registry, 'loadLocalTemplates').mockResolvedValue(localTemplates);
-
-            await registry.initializeRegistry();
-
-            const templates = registry.getAllTemplates();
-
-            expect(templates[0].metadata.id).toBe('alpha');
-            expect(templates[1].metadata.id).toBe('zebra');
-            expect(templates[2].metadata.id).toBe('bravo');
-            expect(templates[3].metadata.id).toBe('yankee');
-        });
-    });
-
-    describe('Category Filtering', () => {
-        it('filters templates by category', async () => {
-            const templates = [
-                createMockTemplate({ id: 'dev1', category: 'developer' as TemplateCategory }),
-                createMockTemplate({ id: 'des1', category: 'designer' as TemplateCategory }),
-                createMockTemplate({ id: 'dev2', category: 'developer' as TemplateCategory }),
-                createMockTemplate({ id: 'fou1', category: 'founder' as TemplateCategory }),
-            ];
-
-            vi.spyOn(registry, 'loadBuiltInTemplates').mockResolvedValue(templates);
-            vi.spyOn(registry, 'loadLocalTemplates').mockResolvedValue([]);
-
-            await registry.initializeRegistry();
-
-            const devTemplates = registry.getTemplatesByCategory('developer');
-
-            expect(devTemplates).toHaveLength(2);
-            expect(devTemplates.every(t => t.metadata.category === 'developer')).toBe(true);
-        });
-
-        it('returns empty array for non-existent category', async () => {
-            const templates = [
-                createMockTemplate({ id: 'dev1', category: 'developer' as TemplateCategory }),
-                createMockTemplate({ id: 'des1', category: 'designer' as TemplateCategory }),
-            ];
-
-            vi.spyOn(registry, 'loadBuiltInTemplates').mockResolvedValue(templates);
-            vi.spyOn(registry, 'loadLocalTemplates').mockResolvedValue([]);
-
-            await registry.initializeRegistry();
-
-            const result = registry.getTemplatesByCategory('non-existent' as TemplateCategory);
-
-            expect(result).toHaveLength(0);
-        });
-    });
-
-    describe('Template Validation', () => {
-        it('rejects templates with duplicate IDs', async () => {
-            const templates = [
-                createMockTemplate({ id: 'duplicate' }),
-                createMockTemplate({ id: 'duplicate' }),
-            ];
-
-            vi.spyOn(registry, 'loadBuiltInTemplates').mockResolvedValue(templates);
-            vi.spyOn(registry, 'loadLocalTemplates').mockResolvedValue([]);
-
-            await expect(registry.initializeRegistry()).rejects.toThrow(
-                /Duplicate template ID/i,
-            );
-        });
-
-        it('rejects templates with invalid categories', async () => {
-            const invalidCategory = 'invalid-category' as unknown as TemplateCategory;
-
-            const template = createMockTemplate({ category: invalidCategory });
-
-            vi.spyOn(registry, 'loadBuiltInTemplates').mockResolvedValue([template]);
-            vi.spyOn(registry, 'loadLocalTemplates').mockResolvedValue([]);
-
-            await expect(registry.initializeRegistry()).rejects.toThrow(
-                /Invalid category/i,
-            );
-        });
-    });
+  it('fails when the directory does not exist', async () => {
+    await expect(loadLocalPlugins(join(dir, 'nope'))).rejects.toThrow(
+      /not found/,
+    );
+  });
 });

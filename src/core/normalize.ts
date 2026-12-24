@@ -53,39 +53,28 @@ export function sortByStars(repos: Repository[]): Repository[] {
 }
 
 export function sortByRecent(repos: Repository[]): Repository[] {
-  return [...repos].sort(
-    (a, b) => b.pushedAt.getTime() - a.pushedAt.getTime()
-  );
+  return [...repos].sort((a, b) => b.pushedAt.getTime() - a.pushedAt.getTime());
 }
 
 export function filterOriginalRepos(repos: Repository[]): Repository[] {
   return repos.filter((repo) => !repo.isFork && !repo.isArchived);
 }
 
-export function normalize(data: GitHubData): NormalizedData {
+export interface NormalizeOptions {
+  excludeRepos?: string[];
+  pinnedRepos?: string[];
+}
+
+export function normalize(
+  data: GitHubData,
+  options: NormalizeOptions = {},
+): NormalizedData {
+  const excluded = new Set(options.excludeRepos?.map((n) => n.toLowerCase()));
   const profile = normalizeUser(data.user);
-  const repos = normalizeRepos(data.repos);
-  const stats = aggregateStats(repos);
+  const repos = normalizeRepos(data.repos).filter(
+    (repo) => !excluded.has(repo.name.toLowerCase()),
+  );
+  const stats = aggregateStats(repos, options.pinnedRepos);
 
   return { profile, repos, stats };
 }
-
-/**
- * Caches normalized/aggregated data for a given GitHubData object (by reference).
- * Prevents repeated normalization/aggregation for large profiles.
- */
-export class NormalizedDataCache {
-  private cache = new WeakMap<GitHubData, NormalizedData>();
-
-  get(data: GitHubData): NormalizedData {
-    let cached = this.cache.get(data);
-    if (!cached) {
-      cached = normalize(data);
-      this.cache.set(data, cached);
-    }
-    return cached;
-  }
-}
-
-// Singleton cache instance for use across plugins/runners
-export const normalizedDataCache = new NormalizedDataCache();

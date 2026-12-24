@@ -1,73 +1,69 @@
+/** Common names mapped to skillicons.dev icon ids. */
+const ICON_ALIASES: Record<string, string> = {
+  // Frameworks
+  'next.js': 'nextjs',
+  next: 'nextjs',
+  'nest.js': 'nestjs',
+  nest: 'nestjs',
+  'vue.js': 'vue',
+  vuejs: 'vue',
+  'nuxt.js': 'nuxtjs',
+  nuxt: 'nuxtjs',
+  'react.js': 'react',
+  reactjs: 'react',
+  'node.js': 'nodejs',
+  node: 'nodejs',
+  'express.js': 'express',
 
-/**
- * Maps common user input variations to valid skillicons.dev IDs.
- */
-const ICON_MAP: Record<string, string> = {
-    // Frameworks
-    'next.js': 'nextjs',
-    'next': 'nextjs',
-    'nest.js': 'nestjs',
-    'nest': 'nestjs',
-    'vue.js': 'vue',
-    'vuejs': 'vue',
-    'nuat.js': 'nuxt',  // assuming typo handling or extended map
-    'nuxtjs': 'nuxtjs',
-    'react.js': 'react',
-    'reactjs': 'react',
-    'node.js': 'nodejs',
-    'node': 'nodejs',
-    'express.js': 'express',
-    'express': 'express',
-    'django': 'django',
-    'flask': 'flask',
-    'spring': 'spring',
-    'laravel': 'laravel',
+  // Languages
+  'c++': 'cpp',
+  'c#': 'cs',
+  '.net': 'dotnet',
+  golang: 'go',
+  javascript: 'js',
+  typescript: 'ts',
+  python: 'py',
+  shell: 'bash',
+  scss: 'sass',
+  dockerfile: 'docker',
 
-    // Languages
-    'c++': 'cpp',
-    'c#': 'cs',
-    'dotnet': 'dotnet',
-    'golang': 'go',
-    'javascript': 'js',
-    'typescript': 'ts',
-    'python': 'py',
-
-    // Tools & Cloud
-    'aws': 'aws',
-    'amazon web services': 'aws',
-    'gcp': 'gcp',
-    'google cloud': 'gcp',
-    'azure': 'azure',
-    'docker': 'docker',
-    'kubernetes': 'kubernetes',
-    'k8s': 'kubernetes',
-    'git': 'git',
-    'github': 'github',
-    'linux': 'linux',
-    'jenkins': 'jenkins',
-    'bash': 'bash',
-    'shell': 'bash',
+  // Tools and cloud
+  'amazon web services': 'aws',
+  'google cloud': 'gcp',
+  k8s: 'kubernetes',
 };
 
+/** Repository languages that have an icon, by icon id. */
+const LANGUAGE_ICONS = new Set(
+  (
+    'bash c clojure cpp cs css dart docker elixir go haskell html java js ' +
+    'julia kotlin lua perl php powershell py r ruby rust sass scala ' +
+    'solidity svelte swift ts vue'
+  ).split(' '),
+);
+
 /**
- * Sanitizes a list of tools/frameworks to match skillicons.dev supported IDs.
- * Handles:
- * - Parentheses removal (e.g. "aws(ec2)" -> "aws")
- * - Common aliases (e.g. "next.js" -> "nextjs")
- * - Case insensitivity
+ * Turn user-entered tools into skillicons.dev ids: drops anything in
+ * parentheses ("aws(ec2)" -> "aws"), resolves aliases ("next.js" -> "nextjs"),
+ * and removes duplicates.
  */
 export function sanitizeTechStack(inputs: string[]): string[] {
-    return inputs.map(input => {
-        // 1. Lowercase and trim
-        let clean = input.toLowerCase().trim();
+  const ids = inputs.map((input) => {
+    const name = input
+      .toLowerCase()
+      .replace(/\(.*\)/, '')
+      .trim();
+    // The ids go into a URL, so keep only characters an id can contain.
+    return ICON_ALIASES[name] ?? name.replace(/[^a-z0-9]/g, '');
+  });
+  return [...new Set(ids.filter(Boolean))];
+}
 
-        // 2. Remove text inside parentheses (e.g. "aws(ec2)" -> "aws")
-        clean = clean.replace(/\(.*\)/, '');
-
-        // 3. Trim again after removal
-        clean = clean.trim();
-
-        // 4. Map to valid ID if exists, otherwise keep original (best effort)
-        return ICON_MAP[clean] || clean;
-    }).filter(Boolean); // Remove empty strings
+/** Icon ids for repository languages. Languages without an icon are dropped. */
+export function languageIcons(languages: string[]): string[] {
+  const ids = languages.map((language) => {
+    const name = language.toLowerCase().trim();
+    return ICON_ALIASES[name] ?? name;
+  });
+  return [...new Set(ids.filter((id) => LANGUAGE_ICONS.has(id)))];
 }

@@ -5,6 +5,8 @@ node_modules
 dist
 build
 out
+.next
+next-env.d.ts
 
 # Lock files (keep one based on your package manager)
 package-lock.json
@@ -40,11 +42,11 @@ coverage
 # Cache
 .cache
 .eslintcache
-.turbo
 *.tsbuildinfo
 
-# Claude/AI
+# AI tools
 .claude
+.qodo
 
 # Temporary files
 tmp

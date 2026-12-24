@@ -136,9 +136,24 @@ describe('sortByRecent', () => {
 describe('filterOriginalRepos', () => {
   it('should filter out forks and archived repos', () => {
     const repos: Repository[] = [
-      { ...normalizeRepo(mockRepo), name: 'original', isFork: false, isArchived: false },
-      { ...normalizeRepo(mockRepo), name: 'forked', isFork: true, isArchived: false },
-      { ...normalizeRepo(mockRepo), name: 'archived', isFork: false, isArchived: true },
+      {
+        ...normalizeRepo(mockRepo),
+        name: 'original',
+        isFork: false,
+        isArchived: false,
+      },
+      {
+        ...normalizeRepo(mockRepo),
+        name: 'forked',
+        isFork: true,
+        isArchived: false,
+      },
+      {
+        ...normalizeRepo(mockRepo),
+        name: 'archived',
+        isFork: false,
+        isArchived: true,
+      },
     ];
 
     const filtered = filterOriginalRepos(repos);
@@ -195,9 +210,27 @@ describe('aggregateTotalStars', () => {
 describe('getTopRepos', () => {
   it('should return top repos by stars excluding forks', () => {
     const repos: Repository[] = [
-      { ...normalizeRepo(mockRepo), name: 'a', stars: 100, isFork: false, isArchived: false },
-      { ...normalizeRepo(mockRepo), name: 'b', stars: 200, isFork: true, isArchived: false },
-      { ...normalizeRepo(mockRepo), name: 'c', stars: 50, isFork: false, isArchived: false },
+      {
+        ...normalizeRepo(mockRepo),
+        name: 'a',
+        stars: 100,
+        isFork: false,
+        isArchived: false,
+      },
+      {
+        ...normalizeRepo(mockRepo),
+        name: 'b',
+        stars: 200,
+        isFork: true,
+        isArchived: false,
+      },
+      {
+        ...normalizeRepo(mockRepo),
+        name: 'c',
+        stars: 50,
+        isFork: false,
+        isArchived: false,
+      },
     ];
 
     const top = getTopRepos(repos, 2);

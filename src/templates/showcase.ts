@@ -1,140 +1,105 @@
+import type { NormalizedData } from '../core/models.js';
+import {
+  badge,
+  countBadges,
+  escapeHtml,
+  footer,
+  joinSections,
+  languagesCard,
+  locationBadge,
+  repoCard,
+  statsCard,
+  toolIcons,
+  websiteUrl,
+} from './helpers.js';
 import type { Template } from './types.js';
-import type { NormalizedData } from '../core/normalize.js';
+
+const COLOR = '0f172a';
+
+function centered(content: string, title?: string): string {
+  const heading = title ? `  <h3>${title}</h3>\n\n` : '';
+  return `<div align="center">\n${heading}${content}\n</div>\n\n<br>`;
+}
+
+function socialBadges({ profile }: NormalizedData): string[] {
+  const badges: string[] = [];
+  if (profile.location) badges.push(locationBadge(profile.location, COLOR));
+  const website = profile.blog && websiteUrl(profile.blog);
+  if (website) {
+    const image = badge({
+      label: 'Portfolio',
+      color: COLOR,
+      logo: 'google-chrome',
+      alt: 'website',
+    });
+    badges.push(`<a href="${escapeHtml(website)}">${image}</a>`);
+  }
+  if (profile.twitter) {
+    const image = badge({
+      label: 'Twitter',
+      color: COLOR,
+      logo: 'twitter',
+      alt: 'twitter',
+    });
+    badges.push(
+      `<a href="https://twitter.com/${encodeURIComponent(profile.twitter)}">${image}</a>`,
+    );
+  }
+  return badges;
+}
 
 export const showcaseTemplate: Template = {
-    metadata: {
-        id: 'showcase',
-        name: 'Project Showcase',
-        description: 'High-impact, premium showcase for professional developers',
-        category: 'developer',
-        version: '1.0.0',
-        author: 'gh-profile',
-        source: 'built-in'
-    },
+  metadata: {
+    id: 'showcase',
+    name: 'Project Showcase',
+    description: 'High-impact, premium showcase for professional developers',
+    category: 'developer',
+    version: '1.0.0',
+    author: 'gh-profile',
+    source: 'built-in',
+  },
 
-    render: (data: NormalizedData): string => {
-        const { profile, stats } = data;
-        const username = profile.username;
-        const name = profile.name || username;
+  render: (data: NormalizedData): string => {
+    const { profile, stats, display } = data;
+    const { username } = profile;
+    const icons = toolIcons(data);
 
-        // const baseUrl = 'https://skillicons.dev/icons?i=';
-        const iconMapping: Record<string, string> = {
-            'javascript': 'js',
-            'typescript': 'ts',
-            'python': 'py',
-            'html': 'html',
-            'css': 'css',
-            'java': 'java',
-            'kotlin': 'kotlin',
-            'c': 'c',
-            'shell': 'bash',
-        };
-        const defaultIcon = 'code';
+    const hero = [`  <h1>${escapeHtml(profile.name)}</h1>`];
+    if (profile.bio) {
+      hero.push(
+        `  <p align="center"><strong>${escapeHtml(profile.bio)}</strong></p>`,
+      );
+    }
+    hero.push(`  <p>${countBadges(data, COLOR).join('&nbsp;&nbsp;')}</p>`);
 
-        const theme = 'dracula';
-        const timestamp = new Date().getTime();
+    const socials = display?.social === false ? [] : socialBadges(data);
 
-        let md = '';
+    const performance = `| Repos | Stars | Forks |
+| :--- | :--- | :--- |
+| ${profile.publicRepos} | ${stats.totalStars} | ${stats.totalForks} |
 
-        // Helper to safely format bio for HTML
-        const safeBio = profile.bio ? profile.bio.replace(/\r?\n|\r/g, ' ').trim() : '';
+  ${statsCard(username, '&include_all_commits=true')}`;
 
-        // Hero Section
-        md += `<div align="center">\n`;
-        md += `  <h1>${name}</h1>\n`;
-        if (safeBio) {
-            md += `  <p align="center"><strong>${safeBio}</strong></p>\n`;
-        }
-        md += `</div>\n\n<br>\n\n`;
+    const showLanguages =
+      display?.languages !== false && stats.languages.length > 0;
+    const stack = [icons, showLanguages && languagesCard(username)]
+      .filter(Boolean)
+      .join('\n  <br><br>\n  ');
 
-        // Profile Views & Core Stats
-        md += `<div align="center">\n`;
-        const profileBadges: string[] = [];
-        profileBadges.push(`<img src="https://img.shields.io/badge/Stars-${stats.totalStars}-f59e0b?style=flat-square&logo=github-sponsors&logoColor=white" alt="total stars" />`);
-        profileBadges.push(`<img src="https://img.shields.io/badge/Followers-${profile.followers}-0ea5e9?style=flat-square&logo=github&logoColor=white" alt="followers" />`);
-        profileBadges.push(`<img src="https://komarev.com/ghpvc/?username=${username}&label=PROFILE+VIEWS&color=0f172a&style=flat-square" alt="profile views" />`);
+    const cards = stats.topRepos
+      .slice(0, 4)
+      .map((repo) => `  ${repoCard(repo)}`)
+      .join('\n');
 
-        md += `  <p>${profileBadges.join('&nbsp;&nbsp;')}</p>\n`;
-        md += `</div>\n\n<br>\n\n`;
-
-        // Social Connections
-        md += `<div align="center">\n`;
-        md += `  <h3>Social Connections</h3>\n\n`;
-
-        const socials: string[] = [];
-        if (profile.location) {
-            socials.push(`<img src="https://img.shields.io/badge/Location-${encodeURIComponent(profile.location)}-0f172a?style=flat-square&logo=google-maps&logoColor=white" alt="location">`);
-        }
-        if (profile.blog) {
-            socials.push(`<a href="${profile.blog}"><img src="https://img.shields.io/badge/Portfolio-0f172a?style=flat-square&logo=google-chrome&logoColor=white" alt="website"></a>`);
-        }
-        if (profile.twitter) {
-            socials.push(`<a href="https://twitter.com/${profile.twitter}"><img src="https://img.shields.io/badge/Twitter-0f172a?style=flat-square&logo=twitter&logoColor=white" alt="twitter"></a>`);
-        }
-
-        md += `${socials.join('&nbsp;&nbsp;')}\n`;
-        md += `</div>\n\n<br><br>\n\n`;
-
-        // GitHub Performance - Hybrid Rendering
-        md += `<div align="center">\n`;
-        md += `  <h3>GitHub Performance</h3>\n\n`;
-
-        // Text Fallback Table
-        md += `| Repos | Stars | Forks | Commits |\n`;
-        md += `| :--- | :--- | :--- | :--- |\n`;
-        md += `| ${profile.publicRepos} | ${stats.totalStars} | ${stats.totalForks} | Active |\n\n`;
-
-        md += `  <img src="https://github-readme-stats-one.vercel.app/api?username=${username}&show_icons=true&theme=${theme}&hide_border=true&include_all_commits=true&t=${timestamp}" alt="github stats" />\n`;
-        md += `</div>\n\n<br>\n\n`;
-
-        // Technologies Section
-        if (stats.languages.length > 0) {
-            md += `<div align="center">\n`;
-            md += `  <h3>Tech Stack</h3>\n\n`;
-
-            const processedLangs = stats.languages
-                .sort((a, b) => b.percentage - a.percentage)
-                .slice(0, 10)
-                .map(lang => lang.name.toLowerCase().trim())
-                .map(lang => iconMapping[lang] || defaultIcon)
-                .filter(Boolean);
-
-            // Combine manual tools with auto-detected languages (deduplicated)
-            const combinedStack = Array.from(new Set([
-                ...(data.tools || []),
-                ...processedLangs
-            ]));
-
-            const techStack = combinedStack.join(',');
-
-            md += `  <img src="https://skillicons.dev/icons?i=${techStack}" alt="tech stack" />\n`;
-            md += `  <br><br>\n`;
-            md += `  <img src="https://github-readme-stats-one.vercel.app/api/top-langs/?username=${username}&layout=compact&theme=${theme}&hide_border=true&langs_count=10&t=${timestamp}" alt="top languages" />\n`;
-            md += `</div>\n\n<br>\n\n`;
-        }
-
-        // Featured Projects Section
-        if (stats.topRepos.length > 0) {
-            md += `<div align="center">\n`;
-            md += `  <h3>Featured Projects</h3>\n\n`;
-
-            const featured = stats.topRepos.slice(0, 4);
-            for (let i = 0; i < featured.length; i += 2) {
-                md += `  <img src="https://github-readme-stats-one.vercel.app/api/pin/?username=${username}&repo=${encodeURIComponent(featured[i].name)}&theme=${theme}&hide_border=true&t=${timestamp}" alt="${featured[i].name}" />\n`;
-                if (i + 1 < featured.length) {
-                    md += `  <img src="https://github-readme-stats-one.vercel.app/api/pin/?username=${username}&repo=${encodeURIComponent(featured[i + 1].name)}&theme=${theme}&hide_border=true&t=${timestamp}" alt="${featured[i + 1].name}" />\n`;
-                }
-                if (i + 2 < featured.length) md += `<br><br>\n`;
-            }
-            md += `</div>\n\n<br><br>\n\n`;
-        }
-
-        // Footer
-        md += `<hr>\n\n`;
-        md += `<div align="center">\n`;
-        md += `  <sub>Generated with <a href="https://github.com/Xclusive09/gh-profile">gh-profile</a> • ${new Date().getFullYear()}</sub>\n`;
-        md += `</div>\n`;
-
-        return md.trim();
-    },
+    return joinSections([
+      centered(hero.join('\n')),
+      socials.length > 0 &&
+        centered(`  ${socials.join('&nbsp;&nbsp;')}`, 'Social Connections'),
+      display?.stats !== false && centered(performance, 'GitHub Performance'),
+      stack && centered(`  ${stack}`, 'Tech Stack'),
+      stats.topRepos.length > 0 && centered(cards, 'Featured Projects'),
+      '<hr>',
+      footer(),
+    ]);
+  },
 };

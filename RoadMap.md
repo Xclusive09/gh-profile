@@ -1,103 +1,77 @@
-# gh-profile Roadmap
+# Roadmap
 
-gh-profile is an open-source tool for generating clean, customizable GitHub profile READMEs using a CLI-first approach, with plans for a web-based UI.
+**Goal:** make it easy for any developer to create and maintain a good GitHub profile README, from the command line or the browser.
 
-This roadmap outlines the current direction of the project and how contributors can get involved.
+## v1: CLI (done)
 
----
+| Version | What it added                                                                       |
+| ------- | ----------------------------------------------------------------------------------- |
+| 0.1     | README generation from public repositories                                          |
+| 0.2     | `showcase` and `stats-heavy` templates, config file                                 |
+| 0.3     | Template registry, categories, custom templates                                     |
+| 0.4     | Plugin system                                                                       |
+| 1.0     | Stable plugin API                                                                   |
+| 1.1     | Plugins, config and flags fixed end to end; library API for the web app to build on |
 
-## 🎯 Project Goal
+v1 now only gets bug fixes. New work goes into v2.
 
-Make it easy for developers to generate and maintain high-quality GitHub profile READMEs using:
-- A CLI for power users
-- Templates for different developer personas
-- A plugin system for extensibility
-- A future web UI for non-CLI users
+## v2: Web UI (in progress)
 
----
+Someone who never opens a terminal can pick a template, enter a username, edit the result and take it to GitHub.
 
-## ✅ Completed
+### Decisions
 
-### v0.1.0
-- CLI-based GitHub profile README generator
-- Minimal, readable default template
-- Fetches public repositories by default
-- Optional GitHub token support to include private repositories
-- Contributor-ready codebase setup
+- **One codebase, one renderer.** The web app imports the `gh-profile` package from this repository, so the CLI and the web app give the same output. There is no separate `core` package: `src/index.ts` is the shared API.
+- **One Next.js app.** `apps/web` serves the pages and `/api/generate`. There is no separate backend.
+- **No accounts and no database.** Editor state stays in the browser.
+- **Built-in templates and plugins only.** The server never runs user-supplied code.
 
----
+### Already working
 
-## ✅ Completed
+- [x] Shared library API that is safe for concurrent requests
+- [x] `POST /api/generate` using live GitHub data
+- [x] Template gallery, plugin toggles, Markdown editor, preview, download
 
-### v0.2.0 (CLI Enhancements)
-- Multiple built-in templates (minimal, showcase, stats-heavy)
-- Template selection via CLI flags
-- Improved CLI UX and error handling
-- Config file support (`gh-profile.config.json`)
-- Better README output formatting
+### Milestone 1: One source of truth
 
----
+- [ ] Load the template and plugin lists from `gh-profile`; remove the copies in `apps/web/lib/core.ts`
+- [ ] Show a real preview of each template in the gallery, rendered from sample data
+- [ ] Sanitize HTML in the preview the way GitHub does (it currently renders raw HTML)
+- [ ] Return 404 for unknown users and 429 for rate limits (both are 502 today)
+- [ ] Tests for `/api/generate`
 
-## ✅ Completed
+**Done when** adding a template to `src/templates` makes it appear in the web app with no other change.
 
-### v0.3.0 (Template System)
-- Template registry (local templates)
-- Template cate`gories (developer, designer, founder, etc.)
-- CLI preview for templates
-- Documentation for creating custom templates
+### Milestone 2: A complete editor
 
----
+- [ ] Accept a profile URL as well as a username
+- [ ] Tools input, and switches for languages, stats and social links
+- [ ] Ask before regenerating over manual edits
+- [ ] Clear loading, empty and error states
+- [ ] Usable on a phone
 
-## ✅ Completed
+**Done when** everything the CLI's flags can do, except local images and custom code, can be done in the browser.
 
-### v0.4.0 (Plugin Architecture)
-- Plugin-based sections (projects, stats, socials, highlights)
-- Enable/disable plugins via CLI or config file
-- Plugin lifecycle hooks
-- Official plugin development guide
-- Example plugins included in repo
+### Milestone 3: Getting it onto GitHub
 
----
-##  ✅ Completed
+- [ ] Copy to clipboard
+- [ ] Download as `README.md` (it is currently named after the user)
+- [ ] Short guide to creating the `username/username` repository, with a link that opens GitHub's new-repository page
 
-### v1.0.0 (Stable CLI Release)
-- Stable plugin API
-- Backward-compatible config schema
-- Improved performance for large GitHub profiles
-- Comprehensive documentation
-- Versioned releases and changelog
+**Done when** a first-time user can get from the landing page to a live profile README without outside help.
 
----
+### Milestone 4: Release
 
-### v2.0.0 - Web UI (Planned)
+- [ ] Cache GitHub responses and limit requests per visitor; all visitors share one token's 5,000 requests per hour
+- [ ] Keyboard and screen reader check against WCAG 2.1 AA
+- [ ] End-to-end test: gallery, generate, edit, download
+- [ ] Deploy, with a preview for each pull request
+- [ ] Publish the CLI to npm. The name `gh-profile` belongs to another package, so it needs a scoped name
 
-#### Core
-- [ ] Decide tech stack (Next.js)
-- [ ] Extract CLI core into a shared `core/` package (so web + CLI stay in sync)
+### Not in v2.0
 
-#### UI Features
-- [ ] Landing page + profile input
-- [ ] Template gallery with live preview
-- [ ] Plugin toggles (visual version of your config)
-- [ ] Export README + "Copy to GitHub" button
+Ideas for later: writing directly to the profile repository through GitHub sign-in, scheduled refreshes with GitHub Actions, a theme editor, community templates, organization profiles.
 
----
+## Help out
 
-## 🤝 How to Contribute
-
-You can help by:
-- Adding new templates
-- Building plugins
-- Improving CLI UX
-- Writing documentation
-- Reporting bugs or proposing features
-
-Check the Issues tab for `good first issue` and `help wanted` labels.
-
----
-
-## 📌 Notes
-
-This roadmap may evolve as the project grows. Feedback and discussion are always welcome via GitHub Issues.
-
-Let’s build this in public.
+Milestone 1 tasks are independent of each other and a good place to start. Open an issue to say what you're picking up; see [CONTRIBUTING.md](CONTRIBUTING.md) for setup.

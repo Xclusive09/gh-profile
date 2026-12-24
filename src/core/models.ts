@@ -49,9 +49,17 @@ export interface ProfileStats {
   recentRepos: Repository[];
 }
 
+/** Parts of a template that can be hidden. Everything shows by default. */
+export interface DisplayOptions {
+  languages?: boolean;
+  stats?: boolean;
+  social?: boolean;
+}
+
 export interface NormalizedData {
   profile: Profile;
   repos: Repository[];
   stats: ProfileStats;
   tools?: string[];
+  display?: DisplayOptions;
 }

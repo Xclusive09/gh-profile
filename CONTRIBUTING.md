@@ -22,19 +22,39 @@ cd gh-profile
 # Install dependencies
 pnpm install
 
-# Run in development mode
+# Rebuild the CLI on every change
 pnpm dev
+
+# Run the web app at http://localhost:3000
+cp apps/web/.env.local.example apps/web/.env.local   # optional: add a token
+pnpm dev:web
 ```
 
-## Code Style
+## Where things are
 
-- We use ESLint for linting
-- Run `pnpm lint` before committing
+| Path             | What's there                                |
+| ---------------- | ------------------------------------------- |
+| `src/index.ts`   | Library API used by the CLI and the web app |
+| `src/core/`      | Data processing and the generate pipeline   |
+| `src/github/`    | GitHub API client                           |
+| `src/templates/` | Built-in templates                          |
+| `src/plugins/`   | Plugin system and built-in plugins          |
+| `src/cli/`       | Commands and flags                          |
+| `apps/web/`      | Next.js web app (v2)                        |
 
-## Testing
+## Before you open a pull request
 
-- Write tests for new features
-- Run `pnpm test` to execute the test suite
+CI runs these, so run them first:
+
+```bash
+pnpm format
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build:web
+```
+
+Add tests for new behavior.
 
 ## Questions?
 

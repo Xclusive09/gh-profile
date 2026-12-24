@@ -1,136 +1,88 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import crypto from 'node:crypto';
+import { logger } from './logger.js';
+import { errorMessage } from './errors.js';
 
-/**
- * Downloads a file from a URL and saves it to a destination.
- * Retries up to 3 times with exponential backoff.
- */
-async function downloadFile(url: string, dest: string, retries = 3): Promise<void> {
-    for (let i = 0; i < retries; i++) {
-        try {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 15000); // 15s timeout
+const RETRIES = 3;
+const TIMEOUT_MS = 15_000;
 
-            const response = await fetch(new URL(url), {
-                signal: controller.signal,
-                headers: {
-                    'User-Agent': 'gh-profile-generator/1.0.0'
-                }
-            });
-            clearTimeout(timeoutId);
+const EXTENSIONS: Record<string, string> = {
+  'image/svg+xml': '.svg',
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/gif': '.gif',
+  'image/webp': '.webp',
+};
 
-            if (!response.ok) {
-                throw new Error(`Status ${response.status}: ${response.statusText}`);
-            }
-            const buffer = await response.arrayBuffer();
-            await fs.writeFile(dest, Buffer.from(buffer));
-            return; // Success
-        } catch (err: unknown) {
-            if (i === retries - 1) throw err; // Throw on last attempt
-            const delay = Math.pow(2, i) * 1000;
-            await new Promise(res => setTimeout(res, delay));
-        }
+async function download(
+  url: string,
+): Promise<{ body: Buffer; extension: string }> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        headers: { 'User-Agent': 'gh-profile' },
+      });
+      if (!response.ok) {
+        throw new Error(`Status ${response.status}: ${response.statusText}`);
+      }
+      const type = response.headers.get('content-type')?.split(';')[0].trim();
+      const extension = EXTENSIONS[type ?? ''];
+      if (!extension) throw new Error(`Not an image (${type ?? 'no type'})`);
+      return { body: Buffer.from(await response.arrayBuffer()), extension };
+    } catch (error) {
+      if (attempt === RETRIES) throw error;
+      await new Promise((r) => setTimeout(r, 2 ** (attempt - 1) * 1000));
     }
+  }
+}
+
+export interface LocalAssetsResult {
+  markdown: string;
+  downloaded: number;
+  failed: number;
 }
 
 /**
- * Generates a short hash for a URL to use as a filename.
- */
-function getHash(text: string): string {
-    return crypto.createHash('md5').update(text).digest('hex').substring(0, 8);
-}
-
-/**
- * Extracts the extension from a URL or defaults to .svg
- */
-function getExtension(url: string): string {
-    const cleanUrl = url.split('?')[0];
-    const ext = path.extname(cleanUrl);
-    if (ext && ext.length < 5) return ext;
-    // Guess based on provider
-    if (url.includes('shields.io')) return '.svg';
-    if (url.includes('skillicons.dev')) return '.svg';
-    if (url.includes('github-readme-stats')) return '.svg';
-    if (url.includes('komarev.com')) return '.svg';
-    return '.png'; // Fallback
-}
-
-/**
- * Scans markdown for external images, downloads them to an 'assets' folder,
- * and updates the markdown to use relative local paths.
+ * Download the images a README links to into `assets/` next to the output file
+ * and point the README at them. An image that fails keeps its remote URL.
  */
 export async function makeAssetsLocal(
-    markdown: string,
-    outputPath: string
-): Promise<string> {
-    const outputDir = path.dirname(path.resolve(outputPath));
-    const assetsDir = path.join(outputDir, 'assets');
+  markdown: string,
+  outputPath: string,
+): Promise<LocalAssetsResult> {
+  const assetsDir = path.join(path.dirname(path.resolve(outputPath)), 'assets');
+  const imageUrl =
+    /(!\[[^\]]*\]\(|<img\b[^>]*?\bsrc=["'])(https?:\/\/[^)"'\s]+)/g;
 
-    // Ensure assets directory exists
-    try {
-        await fs.mkdir(assetsDir, { recursive: true });
-    } catch {
-        // ignore if exists
-    }
+  const urls = [
+    ...new Set([...markdown.matchAll(imageUrl)].map((match) => match[2])),
+  ];
+  if (urls.length === 0) return { markdown, downloaded: 0, failed: 0 };
+  await fs.mkdir(assetsDir, { recursive: true });
 
-    let updatedMarkdown = markdown;
+  const local = new Map<string, string>();
+  await Promise.all(
+    urls.map(async (url) => {
+      try {
+        const { body, extension } = await download(url);
+        const hash = crypto.createHash('sha256').update(url).digest('hex');
+        const filename = hash.slice(0, 12) + extension;
+        await fs.writeFile(path.join(assetsDir, filename), body);
+        local.set(url, `./assets/${filename}`);
+      } catch (error) {
+        logger.warn(`Could not download ${url}: ${errorMessage(error)}`);
+      }
+    }),
+  );
 
-    // 1. Find all image URLs
-    // Matches: ![...](url) and <img src="url" ...>
-    const mdImageRegex = /!\[.*?\]\((https?:\/\/[^)]+)\)/g;
-    const htmlImageRegex = /<img[^>]+src=["'](https?:\/\/[^"']+)["'][^>]*>/g;
-
-    const urls = new Set<string>();
-
-    let match;
-    while ((match = mdImageRegex.exec(markdown)) !== null) {
-        urls.add(match[1]);
-    }
-    while ((match = htmlImageRegex.exec(markdown)) !== null) {
-        urls.add(match[1]);
-    }
-
-    // 2. Download each URL
-    const urlArray = Array.from(urls);
-    const downloadMap = new Map<string, string>();
-
-    for (const url of urlArray) {
-        try {
-            const ext = getExtension(url);
-            const filename = `${getHash(url)}${ext}`;
-            const destPath = path.join(assetsDir, filename);
-            const relativePath = `./assets/${filename}`;
-
-            // Check if file exists to avoid re-downloading (optional, but good for speed)
-            // For now, always download to ensure freshness as per user request (snapshot)
-            await downloadFile(url, destPath);
-
-            downloadMap.set(url, relativePath);
-        } catch (error) {
-            console.error(`Warning: Failed to download asset ${url}`, error);
-            // If download fails, keep original URL
-        }
-    }
-
-    // 3. Replace URLs in Markdown
-    // We replace specifically the matched strings to avoid accidental partial replacements
-    downloadMap.forEach((localPath, remoteUrl) => {
-        // Escape regex special chars in the remote URL for replacement
-        const escapedUrl = remoteUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-        // Replace in Markdown syntax ![...](URL)
-        updatedMarkdown = updatedMarkdown.replace(
-            new RegExp(`(!\\[.*?\\])\\(${escapedUrl}\\)`, 'g'),
-            `$1(${localPath})`
-        );
-
-        // Replace in HTML syntax src="URL"
-        updatedMarkdown = updatedMarkdown.replace(
-            new RegExp(`(<img[^>]+src=["'])${escapedUrl}(["'][^>]*>)`, 'g'),
-            `$1${localPath}$2`
-        );
-    });
-
-    return updatedMarkdown;
+  return {
+    markdown: markdown.replace(
+      imageUrl,
+      (_match, prefix: string, url: string) => prefix + (local.get(url) ?? url),
+    ),
+    downloaded: local.size,
+    failed: urls.length - local.size,
+  };
 }

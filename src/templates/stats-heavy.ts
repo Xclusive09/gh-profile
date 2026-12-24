@@ -1,190 +1,135 @@
-import type { Template } from './types.js';
 import type { NormalizedData, Repository } from '../core/models.js';
+import {
+  countBadges,
+  escapeHtml,
+  footer,
+  heading,
+  joinSections,
+  languagesCard,
+  repoCard,
+  statsCard,
+  streakCard,
+  toolIcons,
+} from './helpers.js';
+import type { Template } from './types.js';
 
 export const statsHeavyTemplate: Template = {
-    metadata: {
-        id: 'stats-heavy',
-        name: 'Stats Dashboard',
-        description: 'A comprehensive, data-driven dashboard for the analytical developer',
-        category: 'developer',
-        version: '1.0.0',
-        author: 'gh-profile',
-        source: 'built-in'
-    },
+  metadata: {
+    id: 'stats-heavy',
+    name: 'Stats Dashboard',
+    description:
+      'A comprehensive, data-driven dashboard for the analytical developer',
+    category: 'developer',
+    version: '1.0.0',
+    author: 'gh-profile',
+    source: 'built-in',
+  },
 
+  render: (data: NormalizedData): string => {
+    const { profile, repos, stats, display } = data;
+    const { username } = profile;
+    const icons = toolIcons(data);
+    const showStats = display?.stats !== false;
+    const showLanguages =
+      display?.languages !== false && stats.languages.length > 0;
 
-    render: (data: NormalizedData): string => {
-        const { profile, repos, stats } = data;
-        const username = profile.username;
+    const cards = [
+      showStats && statsCard(username, '&count_private=true'),
+      showLanguages && languagesCard(username),
+      showStats && streakCard(username),
+    ].filter(Boolean);
 
-        const theme = 'dracula';
-        const timestamp = new Date().getTime();
+    const topLanguages = stats.languages
+      .slice(0, 5)
+      .map((l) => `${l.name} (${l.percentage}%)`)
+      .join(', ');
 
-        let markdown = `<div align="center">\n`;
-        markdown += `  <h1>${profile.name} | Analytics Dashboard</h1>\n`;
+    const active = countActive(repos);
+    const originals = repos.filter((repo) => !repo.isFork).length;
 
-        const headerBadges: string[] = [];
-        headerBadges.push(`<img src="https://img.shields.io/badge/Stars-${stats.totalStars}-f59e0b?style=flat-square&logo=github-sponsors&logoColor=white" alt="total stars" />`);
-        headerBadges.push(`<img src="https://img.shields.io/badge/Followers-${profile.followers}-0ea5e9?style=flat-square&logo=github&logoColor=white" alt="followers" />`);
-        headerBadges.push(`<img src="https://komarev.com/ghpvc/?username=${username}&label=PROFILE+VIEWS&color=0f172a&style=flat-square" alt="profile views" />`);
+    const metrics = `${heading('Key Metrics', 'Stats', 'chart-bar', 'metrics')}
 
-        markdown += `  <p>${headerBadges.join('&nbsp;&nbsp;')}</p>\n`;
-        markdown += `</div>\n\n`;
+| Metric | Value | Detail |
+| :--- | :--- | :--- |
+| **Account Age** | ${accountAge(profile.createdAt)} years | Joined ${profile.createdAt.toISOString().split('T')[0]} |
+| **Total Repos** | ${profile.publicRepos} | ${originals} Original |
+| **Community** | ${profile.followers} | ${(profile.followers / (profile.following || 1)).toFixed(2)} Ratio |`;
 
-        // GitHub Stats Cards - Hybrid Rendering
-        markdown += `<div align="center">\n`;
-        markdown += `  <img src="https://github-readme-stats-one.vercel.app/api?username=${username}&show_icons=true&theme=${theme}&hide_border=true&count_private=true&t=${timestamp}" alt="GitHub Stats" />\n`;
-        markdown += `  <img src="https://github-readme-stats-one.vercel.app/api/top-langs/?username=${username}&layout=compact&theme=${theme}&hide_border=true&langs_count=10&t=${timestamp}" alt="Top Languages" />\n`;
-        markdown += `</div>\n\n`;
+    const insights = `${heading('Repository Insights', 'Insights', 'git-branch', 'insights')}
 
-        // Text Fallback for Languages
-        if (stats.languages.length > 0) {
-            markdown += `<p align="center"><strong>Top Languages:</strong> ${stats.languages.slice(0, 5).map(l => `${l.name} (${l.percentage}%)`).join(', ')}</p>\n\n`;
-        }
+| Aspect | Count | Detail |
+| :--- | :--- | :--- |
+| **Total Stars** | ${stats.totalStars} | ${average(stats.totalStars, stats.totalRepos)} avg/repo |
+| **Total Forks** | ${stats.totalForks} | ${average(stats.totalForks, stats.totalRepos)} avg/repo |
+| **Active Projects** | ${active} | ${Math.round((active / (repos.length || 1)) * 100)}% pushed in the last 3 months |`;
 
-        markdown += `<div align="center">\n`;
-        markdown += `  <img src="https://github-readme-streak-stats.herokuapp.com/?user=${username}&theme=${theme}&hide_border=true" alt="GitHub Streak" />\n`;
-        markdown += `</div>\n\n<br>\n\n`;
+    const timeline = `${heading('Productivity Timeline', 'Timeline', 'clock', 'timeline')}
 
-        // Account Statistics Section
-        markdown += `### Key Metrics <img src="https://img.shields.io/badge/-Stats-0f172a?style=flat-square&logo=chart-bar&logoColor=white" alt="metrics" />\n\n`;
-        markdown += `| Metric | Value | Detail |\n`;
-        markdown += `| :--- | :--- | :--- |\n`;
-        markdown += `| **Account Age** | ${getAccountAge(profile.createdAt)} years | Joined ${formatDate(profile.createdAt)} |\n`;
-        markdown += `| **Total Repos** | ${profile.publicRepos} | ${countOriginal(repos)} Original |\n`;
-        markdown += `| **Community** | ${profile.followers} | ${calculateRatio(profile.followers, profile.following)} Ratio |\n\n`;
+| Year | New Repos | Stars | Forks |
+| :--- | :--- | :--- | :--- |
+${timelineRows(repos)}`;
 
-        // Repository Analysis Section
-        markdown += `### Repository Insights <img src="https://img.shields.io/badge/-Insights-0f172a?style=flat-square&logo=git-branch&logoColor=white" alt="insights" />\n\n`;
-        markdown += `| Aspect | Count | Efficiency |\n`;
-        markdown += `| :--- | :--- | :--- |\n`;
-        markdown += `| **Total Stars** | ${stats.totalStars} | ${calculateAverage(stats.totalStars, stats.totalRepos)} avg/repo |\n`;
-        markdown += `| **Total Forks** | ${stats.totalForks} | ${calculateAverage(stats.totalForks, stats.totalRepos)} avg/repo |\n`;
-        markdown += `| **Active Projects** | ${countActive(repos)} | ${calculatePercentage(countActive(repos), repos.length)}% activity |\n\n`;
+    const projects = `${heading('Featured Projects', 'Projects', 'star', 'top')}
 
-        // Repository Timeline
-        markdown += `### Productivity Timeline <img src="https://img.shields.io/badge/-Timeline-0f172a?style=flat-square&logo=clock&logoColor=white" alt="timeline" />\n\n`;
-        markdown += `| Year | New Repos | Stars | Forks |\n`;
-        markdown += `| :--- | :--- | :--- | :--- |\n`;
+<div align="center">
+${stats.topRepos
+  .slice(0, 4)
+  .map((repo) => `  ${repoCard(repo)}`)
+  .join('\n')}
+</div>`;
 
-        const timeline = calculateTimeline(repos);
-        Object.entries(timeline)
-            .sort((a, b) => Number(b[0]) - Number(a[0]))
-            .forEach(([year, s]) => {
-                markdown += `| ${year} | ${s.count} | ${s.stars} | ${s.forks} |\n`;
-            });
-        markdown += '\n';
-
-        // Tools & Frameworks
-        const iconMapping: Record<string, string> = {
-            'javascript': 'js', 'typescript': 'ts', 'python': 'py', 'html': 'html', 'css': 'css',
-            'java': 'java', 'kotlin': 'kotlin', 'c': 'c', 'shell': 'bash', 'go': 'go', 'rust': 'rust'
-        };
-        const detectedLangs = stats.languages
-            .map(l => l.name.toLowerCase().trim())
-            .map(l => iconMapping[l])
-            .filter(Boolean);
-
-        const combinedTools = Array.from(new Set([
-            ...(data.tools || []),
-            ...detectedLangs
-        ]));
-
-        const toolsList = combinedTools.length ? combinedTools.join(',') : 'git,docker,vscode,linux,github,gmail,stackoverflow,twitter';
-        markdown += `### Tools & Frameworks <img src="https://img.shields.io/badge/-Tools-0f172a?style=flat-square&logo=tools&logoColor=white" alt="tools" />\n\n`;
-        markdown += `<div align="center">\n`;
-        markdown += `  <img src="https://skillicons.dev/icons?i=${toolsList}" alt="tools" />\n`;
-        markdown += `</div>\n\n<br>\n\n`;
-
-        // Featured Projects - Repo Pins
-        markdown += `### Featured Projects <img src="https://img.shields.io/badge/-Projects-0f172a?style=flat-square&logo=star&logoColor=white" alt="top" />\n\n`;
-        markdown += `<div align="center">\n`;
-
-        const topRepos = [...repos]
-            .sort((a, b) => b.stars - a.stars)
-            .slice(0, 4);
-
-        for (const repo of topRepos) {
-            markdown += `  <a href="${repo.url}">\n`;
-            markdown += `    <img src="https://github-readme-stats-one.vercel.app/api/pin/?username=${username}&repo=${repo.name}&theme=${theme}&hide_border=true&t=${timestamp}" alt="${repo.name}" />\n`;
-            markdown += `  </a>\n`;
-        }
-        markdown += `</div>\n\n`;
-
-        // Footer
-        markdown += `<hr>\n\n`;
-        markdown += `<hr>\n\n`;
-        markdown += `<div align="center">\n`;
-        markdown += `  <sub>Generated with <a href="https://github.com/Xclusive09/gh-profile">gh-profile</a> • ${new Date().getFullYear()}</sub>\n`;
-        markdown += `</div>\n`;
-
-        return markdown;
-    },
+    return joinSections([
+      `<div align="center">
+  <h1>${escapeHtml(profile.name)} | Analytics Dashboard</h1>
+  <p>${countBadges(data, '0f172a').join('&nbsp;&nbsp;')}</p>
+</div>`,
+      cards.length > 0 &&
+        `<div align="center">\n  ${cards.join('\n  ')}\n</div>\n\n<br>`,
+      showLanguages &&
+        `<p align="center"><strong>Top Languages:</strong> ${topLanguages}</p>`,
+      showStats && metrics,
+      showStats && insights,
+      showStats && repos.length > 0 && timeline,
+      icons &&
+        `${heading('Tools & Frameworks', 'Tools', 'tools', 'tools')}\n\n<div align="center">\n  ${icons}\n</div>\n\n<br>`,
+      stats.topRepos.length > 0 && projects,
+      '<hr>',
+      footer(),
+    ]);
+  },
 };
 
-// ── Helper functions
-
-function getAccountAge(date: Date): number {
-    const diff = new Date().getTime() - date.getTime();
-    return Math.round(diff / (1000 * 60 * 60 * 24 * 365) * 10) / 10;
+function accountAge(created: Date): number {
+  const years = (Date.now() - created.getTime()) / (365.25 * 24 * 3600 * 1000);
+  return Math.round(years * 10) / 10;
 }
 
-function calculateRatio(followers: number, following: number): string {
-    return (followers / (following || 1)).toFixed(2);
-}
-
-function calculateAverage(total: number, count: number): string {
-    return (total / (count || 1)).toFixed(1);
-}
-
-function calculatePercentage(part: number, total: number): number {
-    return Math.round((part / (total || 1)) * 100);
-}
-
-// function countOpenSource(repos: Repository[]): number {
-//     return repos.filter(r => !r.isArchived && r.language !== null).length;
-// }
-
-function countOriginal(repos: Repository[]): number {
-    return repos.filter(r => !r.isFork).length;
+function average(total: number, count: number): string {
+  return (total / (count || 1)).toFixed(1);
 }
 
 function countActive(repos: Repository[]): number {
-    const threeMonthsAgo = new Date();
-    threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
-    return repos.filter(r => !r.isArchived && r.pushedAt > threeMonthsAgo).length;
+  const since = new Date();
+  since.setMonth(since.getMonth() - 3);
+  return repos.filter((r) => !r.isArchived && r.pushedAt > since).length;
 }
 
-interface TimelineStat {
-    count: number;
-    stars: number;
-    forks: number;
-}
-
-function calculateTimeline(repos: Repository[]): Record<string, TimelineStat> {
-    const timeline: Record<string, TimelineStat> = {};
-
-    repos.forEach(repo => {
-        const year = repo.createdAt.getFullYear().toString();
-
-        if (!timeline[year]) {
-            timeline[year] = { count: 0, stars: 0, forks: 0 };
-        }
-
-        timeline[year].count++;
-        timeline[year].stars += repo.stars;
-        timeline[year].forks += repo.forks;
-    });
-
-    return timeline;
-}
-
-// function getTopRepos(repos: Repository[], limit: number): Repository[] {
-//     return [...repos]
-//         .sort((a, b) => b.stars - a.stars)
-//         .slice(0, limit);
-// }
-
-function formatDate(date: Date): string {
-    return date.toISOString().split('T')[0];
+/** One table row per year in which repositories were created, newest first. */
+function timelineRows(repos: Repository[]): string {
+  const years = new Map<
+    number,
+    { count: number; stars: number; forks: number }
+  >();
+  for (const repo of repos) {
+    const year = repo.createdAt.getUTCFullYear();
+    const row = years.get(year) ?? { count: 0, stars: 0, forks: 0 };
+    row.count++;
+    row.stars += repo.stars;
+    row.forks += repo.forks;
+    years.set(year, row);
+  }
+  return [...years]
+    .sort(([a], [b]) => b - a)
+    .map(([year, r]) => `| ${year} | ${r.count} | ${r.stars} | ${r.forks} |`)
+    .join('\n');
 }
