@@ -7,9 +7,11 @@ import pkg from '../../package.json' with { type: 'json' };
 import { createPreviewCommand } from './commands/preview.js';
 
 program
-    .name('gh-profile')
-    .description('GitHub Profile README Generator\nUse --enable-plugin / --disable-plugin to override plugin settings.')
-    .version(pkg.version);
+  .name('gh-profile')
+  .description(
+    'GitHub Profile README Generator\nUse --enable-plugin / --disable-plugin to override plugin settings.',
+  )
+  .version(pkg.version);
 
 program.addCommand(generateCommand);
 program.addCommand(createTemplatesCommand());

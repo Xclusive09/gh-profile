@@ -1,5 +1,7 @@
 dist
-build
+.next
 node_modules
 pnpm-lock.yaml
 coverage
+next-env.d.ts
+.claude

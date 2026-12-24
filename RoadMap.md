@@ -9,6 +9,7 @@ This roadmap outlines the current direction of the project and how contributors 
 ## 🎯 Project Goal
 
 Make it easy for developers to generate and maintain high-quality GitHub profile READMEs using:
+
 - A CLI for power users
 - Templates for different developer personas
 - A plugin system for extensibility
@@ -19,6 +20,7 @@ Make it easy for developers to generate and maintain high-quality GitHub profile
 ## ✅ Completed
 
 ### v0.1.0
+
 - CLI-based GitHub profile README generator
 - Minimal, readable default template
 - Fetches public repositories by default
@@ -30,6 +32,7 @@ Make it easy for developers to generate and maintain high-quality GitHub profile
 ## ✅ Completed
 
 ### v0.2.0 (CLI Enhancements)
+
 - Multiple built-in templates (minimal, showcase, stats-heavy)
 - Template selection via CLI flags
 - Improved CLI UX and error handling
@@ -41,6 +44,7 @@ Make it easy for developers to generate and maintain high-quality GitHub profile
 ## ✅ Completed
 
 ### v0.3.0 (Template System)
+
 - Template registry (local templates)
 - Template cate`gories (developer, designer, founder, etc.)
 - CLI preview for templates
@@ -51,6 +55,7 @@ Make it easy for developers to generate and maintain high-quality GitHub profile
 ## ✅ Completed
 
 ### v0.4.0 (Plugin Architecture)
+
 - Plugin-based sections (projects, stats, socials, highlights)
 - Enable/disable plugins via CLI or config file
 - Plugin lifecycle hooks
@@ -58,9 +63,11 @@ Make it easy for developers to generate and maintain high-quality GitHub profile
 - Example plugins included in repo
 
 ---
-##  ✅ Completed
+
+## ✅ Completed
 
 ### v1.0.0 (Stable CLI Release)
+
 - Stable plugin API
 - Backward-compatible config schema
 - Improved performance for large GitHub profiles
@@ -72,10 +79,12 @@ Make it easy for developers to generate and maintain high-quality GitHub profile
 ### v2.0.0 - Web UI (Planned)
 
 #### Core
+
 - [ ] Decide tech stack (Next.js)
 - [ ] Extract CLI core into a shared `core/` package (so web + CLI stay in sync)
 
 #### UI Features
+
 - [ ] Landing page + profile input
 - [ ] Template gallery with live preview
 - [ ] Plugin toggles (visual version of your config)
@@ -86,6 +95,7 @@ Make it easy for developers to generate and maintain high-quality GitHub profile
 ## 🤝 How to Contribute
 
 You can help by:
+
 - Adding new templates
 - Building plugins
 - Improving CLI UX

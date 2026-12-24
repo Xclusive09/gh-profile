@@ -22,13 +22,15 @@ export async function ensureDir(filePath: string): Promise<void> {
 export async function writeOutput(
   content: string,
   outputPath: string,
-  options: WriteOptions = {}
+  options: WriteOptions = {},
 ): Promise<{ path: string; overwritten: boolean }> {
   const absolutePath = resolve(outputPath);
   const exists = await fileExists(absolutePath);
 
   if (exists && options.overwrite === false) {
-    throw new Error(`File already exists: ${absolutePath}. Use --force to overwrite.`);
+    throw new Error(
+      `File already exists: ${absolutePath}. Use --force to overwrite.`,
+    );
   }
 
   await ensureDir(absolutePath);

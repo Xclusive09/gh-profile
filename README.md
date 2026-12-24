@@ -24,6 +24,7 @@ It pulls your public GitHub data (repos, languages, stats) and generates a beaut
 ## Plugin Development
 
 See [`docs/plugins.md`](docs/plugins.md) for:
+
 - Plugin structure and lifecycle
 - Data contracts
 - Common pitfalls
@@ -132,6 +133,7 @@ gh-profile generate <username> --force
 ## Custom Templates
 
 Want to create your own template? Check out our [Template Documentation](docs/templates.md) to learn how to:
+
 - Structure your template files
 - Define template metadata
 - Implement the render function
@@ -141,15 +143,15 @@ Our template system ensures consistent data access while giving you complete con
 
 ### Options
 
-| Flag | What it does |
-|------|--------------|
-| `generate <username>` | Generate README for a user |
-| `-t, --template <name>` | Pick a template (default: `default`) |
-| `-o, --output <path>` | Where to save it (default: `./README.md`) |
-| `--token <token>` | GitHub token for API access |
-| `-f, --force` | Overwrite existing file |
-| `--help` | Show help |
-| `--version` | Show version |
+| Flag                    | What it does                              |
+| ----------------------- | ----------------------------------------- |
+| `generate <username>`   | Generate README for a user                |
+| `-t, --template <name>` | Pick a template (default: `default`)      |
+| `-o, --output <path>`   | Where to save it (default: `./README.md`) |
+| `--token <token>`       | GitHub token for API access               |
+| `-f, --force`           | Overwrite existing file                   |
+| `--help`                | Show help                                 |
+| `--version`             | Show version                              |
 
 ### Example output
 
@@ -164,13 +166,13 @@ Running `gh-profile generate octocat` generates something like:
 
 ## Stats
 
-| Metric | Count |
-|--------|-------|
-| Public Repos | 8 |
-| Total Stars | 420 |
-| Total Forks | 120 |
-| Followers | 9500 |
-| Following | 9 |
+| Metric       | Count |
+| ------------ | ----- |
+| Public Repos | 8     |
+| Total Stars  | 420   |
+| Total Forks  | 120   |
+| Followers    | 9500  |
+| Following    | 9     |
 
 ## Languages
 
@@ -180,6 +182,7 @@ Running `gh-profile generate octocat` generates something like:
 ## Top Repositories
 
 ### [hello-world](https://github.com/octocat/hello-world)
+
 My first repository on GitHub!
 
 ⭐ 2500 • 🍴 800
@@ -217,6 +220,7 @@ gh-profile/
 ## Coming Next: Web UI (v2.0.0)
 
 We're building a beautiful web interface so non-CLI users can:
+
 - Paste any GitHub profile URL
 - Visually toggle plugins & templates
 - See live README preview

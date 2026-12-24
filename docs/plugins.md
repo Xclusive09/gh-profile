@@ -18,12 +18,12 @@ A plugin is a TypeScript object that implements the `Plugin` interface:
 ```ts
 interface Plugin {
   metadata: {
-    id: string;          // Unique identifier
-    name: string;        // Human-readable name
+    id: string; // Unique identifier
+    name: string; // Human-readable name
     description: string; // What the plugin does
-    version: string;     // Semver format
-    author: string;      // Plugin author
-    homepage?: string;   // Optional URL
+    version: string; // Semver format
+    author: string; // Plugin author
+    homepage?: string; // Optional URL
   };
 
   init?(options: PluginOptions): Promise<void> | void;
@@ -39,27 +39,27 @@ Plugins can implement any of these hooks:
 
 1. **init**  
    Called when the plugin is first loaded.
-    - Set up resources
-    - Validate configuration
-    - Initialize external services
+   - Set up resources
+   - Validate configuration
+   - Initialize external services
 
 2. **beforeRender**  
    Called before template rendering.
-    - Modify or enhance data
-    - Prepare content transformations
-    - Load additional resources
+   - Modify or enhance data
+   - Prepare content transformations
+   - Load additional resources
 
 3. **render**  
    Called during content generation.
-    - Add new sections
-    - Transform existing content
-    - Most plugins will use this hook
+   - Add new sections
+   - Transform existing content
+   - Most plugins will use this hook
 
 4. **afterRender**  
    Called after content is generated.
-    - Final content modifications
-    - Cleanup resources
-    - Logging/analytics
+   - Final content modifications
+   - Cleanup resources
+   - Logging/analytics
 
 ## Data Contracts
 
@@ -76,8 +76,8 @@ interface PluginOptions {
 
 ```ts
 interface PluginContext {
-  data: NormalizedData;     // GitHub data
-  content: string;          // Current markdown
+  data: NormalizedData; // GitHub data
+  content: string; // Current markdown
   config: Record<string, unknown>;
 }
 ```
@@ -95,24 +95,24 @@ Core data structure containing:
 ## Common Pitfalls
 
 1. **Content Modification**
-    - Always append/prepend sections
-    - Don't modify existing content unexpectedly
-    - Use clear section markers
+   - Always append/prepend sections
+   - Don't modify existing content unexpectedly
+   - Use clear section markers
 
 2. **Error Handling**
-    - Catch and log errors
-    - Provide fallback content
-    - Don't throw in render phase
+   - Catch and log errors
+   - Provide fallback content
+   - Don't throw in render phase
 
 3. **Performance**
-    - Minimize async operations
-    - Cache external resources
-    - Use efficient transforms
+   - Minimize async operations
+   - Cache external resources
+   - Use efficient transforms
 
 4. **Configuration**
-    - Validate all inputs
-    - Provide sensible defaults
-    - Document config options
+   - Validate all inputs
+   - Provide sensible defaults
+   - Document config options
 
 ## Minimal Working Example
 
@@ -178,21 +178,21 @@ expect(result).toContain('Hello Test User');
 ## Best Practices
 
 1. **Modularity**
-    - One responsibility per plugin
-    - Clear separation of concerns
-    - Minimal dependencies
+   - One responsibility per plugin
+   - Clear separation of concerns
+   - Minimal dependencies
 
 2. **Documentation**
-    - Clear description
-    - Configuration options
-    - Example output
+   - Clear description
+   - Configuration options
+   - Example output
 
 3. **Validation**
-    - Check input data
-    - Validate configuration
-    - Handle edge cases gracefully
+   - Check input data
+   - Validate configuration
+   - Handle edge cases gracefully
 
 4. **Error Handling**
-    - Use try/catch in hooks
-    - Log warnings instead of throwing
-    - Provide fallback behavior
+   - Use try/catch in hooks
+   - Log warnings instead of throwing
+   - Provide fallback behavior

@@ -53,9 +53,7 @@ export function sortByStars(repos: Repository[]): Repository[] {
 }
 
 export function sortByRecent(repos: Repository[]): Repository[] {
-  return [...repos].sort(
-    (a, b) => b.pushedAt.getTime() - a.pushedAt.getTime()
-  );
+  return [...repos].sort((a, b) => b.pushedAt.getTime() - a.pushedAt.getTime());
 }
 
 export function filterOriginalRepos(repos: Repository[]): Repository[] {

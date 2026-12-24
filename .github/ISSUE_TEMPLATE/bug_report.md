@@ -1,21 +1,23 @@
 ---
 name: Bug Report
 about: Report something that's broken
-title: "[Bug] "
+title: '[Bug] '
 labels: bug
-assignees: ""
+assignees: ''
 ---
 
 **What happened?**
 
 **Steps to reproduce**
-1. 
-2. 
-3. 
+
+1.
+2.
+3.
 
 **Expected behavior**
 
 **Environment**
+
 - Node: `node -v`
 - pnpm: `pnpm -v`
-- OS: 
+- OS:

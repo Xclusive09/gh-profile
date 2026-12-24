@@ -3,6 +3,7 @@
 All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (semver):
+
 - **MAJOR**: Breaking changes (incompatible API/config/plugin changes)
 - **MINOR**: Backwards-compatible new features
 - **PATCH**: Backwards-compatible bug fixes, docs, or internal improvements
@@ -10,10 +11,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ---
 
 ### Added
+
 - **Resilience-First Architecture**: Implemented **Hybrid Rendering** across all templates. All dynamic image sections (Stats, Languages, Performance) now include Markdown text/table fallbacks to ensure profile readability during external service outages.
 - **Stable Core Metrics**: Shifted total stars, forks, and followers to `shields.io` badges for guaranteed reliability.
 
 ### Changed
+
 - **v1.0.0 Aesthetic Finalization**: Comprehensive update to `minimal`, `stats-heavy`, and `showcase` for a professional, "boostfull" look.
 - **Interactive Tech Stack**: The CLI now prompts you to enter your favorite tools and frameworks (e.g., `git,react,docker`) during profile generation, ensuring your specific stack is highlighted.
 - **Provider Swap**: Replaced `github-readme-stats` with `github-readme-stats-one` to resolve service outages.
@@ -26,6 +29,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [1.0.0] - 2026-01-29
 
 ### Added
+
 - Stable, versioned plugin API with runtime validation
 - Versioned config schema with migration support
 - Predictable plugin enable/disable resolution (CLI > config > default)
@@ -37,15 +41,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Strict test coverage for plugin system and lifecycle
 
 ### Changed
+
 - All plugin hooks now receive deep copies of data to prevent shared state mutation
 - CLI and config precedence for plugin control is explicit and documented
 
 ### Breaking Changes
+
 - **Plugin interface is now strictly validated at runtime**
 - **Config schema is versioned; old configs are migrated automatically**
 - **Plugins must not mutate shared state; hooks receive deep copies only**
 
 ### Migration Notes
+
 - Update custom plugins to match the new interface and lifecycle
 - Review config files for new plugin enable/disable structure
 

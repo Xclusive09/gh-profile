@@ -7,51 +7,50 @@ import { loadConfig } from '../src/config/loadConfig.js';
 const TEST_CONFIG = 'test-gh-profile.config.json';
 
 describe('Config', () => {
-    const configPath = resolve(process.cwd(), TEST_CONFIG);
+  const configPath = resolve(process.cwd(), TEST_CONFIG);
 
-    beforeEach(async () => {
-        // Cleanup any existing test config
-        if (existsSync(configPath)) {
-            await unlink(configPath);
-        }
-    });
+  beforeEach(async () => {
+    // Cleanup any existing test config
+    if (existsSync(configPath)) {
+      await unlink(configPath);
+    }
+  });
 
-    afterEach(async () => {
-        // Cleanup after tests
-        if (existsSync(configPath)) {
-            await unlink(configPath);
-        }
-    });
+  afterEach(async () => {
+    // Cleanup after tests
+    if (existsSync(configPath)) {
+      await unlink(configPath);
+    }
+  });
 
-    it('returns empty object when no config exists', async () => {
-        const config = await loadConfig();
-        expect(config).toMatchObject({});
-    });
+  it('returns empty object when no config exists', async () => {
+    const config = await loadConfig();
+    expect(config).toMatchObject({});
+  });
 
-    it('loads valid config file', async () => {
-        const testConfig = {
-            template: 'showcase',
-            output: 'custom.md',
+  it('loads valid config file', async () => {
+    const testConfig = {
+      template: 'showcase',
+      output: 'custom.md',
+    };
 
-        };
+    await writeFile(configPath, JSON.stringify(testConfig));
+    const config = await loadConfig({ configPath: TEST_CONFIG });
+    expect(config).toMatchObject(testConfig);
+  });
 
-        await writeFile(configPath, JSON.stringify(testConfig));
-        const config = await loadConfig({ configPath: TEST_CONFIG });
-        expect(config).toMatchObject(testConfig);
-    });
+  it('throws on invalid JSON', async () => {
+    await writeFile(configPath, 'invalid json');
+    await expect(loadConfig({ configPath: TEST_CONFIG })).rejects.toThrow();
+  });
 
-    it('throws on invalid JSON', async () => {
-        await writeFile(configPath, 'invalid json');
-        await expect(loadConfig({ configPath: TEST_CONFIG })).rejects.toThrow();
-    });
+  it('throws on invalid config properties', async () => {
+    const invalidConfig = {
+      invalid: 'property',
+      template: 'showcase',
+    };
 
-    it('throws on invalid config properties', async () => {
-        const invalidConfig = {
-            invalid: 'property',
-            template: 'showcase'
-        };
-
-        await writeFile(configPath, JSON.stringify(invalidConfig));
-        await expect(loadConfig({ configPath: TEST_CONFIG })).rejects.toThrow();
-    });
+    await writeFile(configPath, JSON.stringify(invalidConfig));
+    await expect(loadConfig({ configPath: TEST_CONFIG })).rejects.toThrow();
+  });
 });

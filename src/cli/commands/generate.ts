@@ -16,8 +16,8 @@ export interface GenerateOptions {
   force?: boolean;
 
   local?: boolean;
-  'enable-plugin'?: string[];     // new
-  'disable-plugin'?: string[];    // new
+  'enable-plugin'?: string[]; // new
+  'disable-plugin'?: string[]; // new
 }
 
 const DEFAULT_TEMPLATE_ID = 'minimal';
@@ -38,7 +38,7 @@ Options (generate):
   --disable-plugin <name>        Force-disable a plugin (overrides config)
 
 Available Templates:
-${templates.map(t => `  • ${t.id.padEnd(14)}${t.description}`).join('\n')}
+${templates.map((t) => `  • ${t.id.padEnd(14)}${t.description}`).join('\n')}
 
 Examples:
   gh-profile generate xclusive
@@ -56,8 +56,18 @@ export const generateCommand = new Command('generate')
   .option('-f, --force', 'overwrite without prompting', false)
   .option('-l, --local', 'download all assets locally for offline use')
   // ── NEW repeatable flags ──
-  .option('--enable-plugin <name>', 'force-enable plugin (overrides config)', collectOption, [])
-  .option('--disable-plugin <name>', 'force-disable plugin (overrides config)', collectOption, [])
+  .option(
+    '--enable-plugin <name>',
+    'force-enable plugin (overrides config)',
+    collectOption,
+    [],
+  )
+  .option(
+    '--disable-plugin <name>',
+    'force-disable plugin (overrides config)',
+    collectOption,
+    [],
+  )
   .addHelpText('after', getRichHelpText())
   .action(async (username: string, cliOptions: GenerateOptions) => {
     try {
@@ -96,7 +106,9 @@ export const generateCommand = new Command('generate')
             logger.info(`CLI override: enabled plugin '${id}'`);
             cliOverridesApplied = true;
           } else {
-            logger.warn(`CLI --enable-plugin: unknown plugin '${id}' (ignored)`);
+            logger.warn(
+              `CLI --enable-plugin: unknown plugin '${id}' (ignored)`,
+            );
           }
         }
       }
@@ -108,7 +120,9 @@ export const generateCommand = new Command('generate')
             logger.info(`CLI override: disabled plugin '${id}'`);
             cliOverridesApplied = true;
           } else {
-            logger.warn(`CLI --disable-plugin: unknown plugin '${id}' (ignored)`);
+            logger.warn(
+              `CLI --disable-plugin: unknown plugin '${id}' (ignored)`,
+            );
           }
         }
       }
@@ -119,8 +133,14 @@ export const generateCommand = new Command('generate')
       // 5. Validate template
       const templateId = options.template ?? DEFAULT_TEMPLATE_ID;
       if (!templateRegistry.has(templateId)) {
-        const available = templateRegistry.listMetadata().map(m => m.id).join(', ');
-        logger.error(`Unknown template: ${templateId}\nAvailable: ${available}`, ExitCode.ValidationError);
+        const available = templateRegistry
+          .listMetadata()
+          .map((m) => m.id)
+          .join(', ');
+        logger.error(
+          `Unknown template: ${templateId}\nAvailable: ${available}`,
+          ExitCode.ValidationError,
+        );
       }
 
       // 6. Proceed with generation...
@@ -139,16 +159,22 @@ export const generateCommand = new Command('generate')
       const readline = await import('readline');
       const rl = readline.createInterface({
         input: process.stdin,
-        output: process.stdout
+        output: process.stdout,
       });
 
-      const answer = await new Promise<string>(resolve => {
-        rl.question('\n? Enter your tools/frameworks (comma-separated, e.g. git,react): ', resolve);
+      const answer = await new Promise<string>((resolve) => {
+        rl.question(
+          '\n? Enter your tools/frameworks (comma-separated, e.g. git,react): ',
+          resolve,
+        );
       });
       rl.close();
 
       if (answer.trim()) {
-        const rawTools = answer.split(',').map(s => s.trim()).filter(Boolean);
+        const rawTools = answer
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
         userTools = sanitizeTechStack(rawTools);
       }
       const client = new GitHubClient({ token });
@@ -170,7 +196,7 @@ export const generateCommand = new Command('generate')
 
       for (const plugin of pluginRegistry.getEnabledPlugins()) {
         if (plugin.render) {
-          content = await plugin.render(content, data) || content;
+          content = (await plugin.render(content, data)) || content;
         }
       }
 
@@ -205,7 +231,9 @@ export const generateCommand = new Command('generate')
         `User:        @${username}`,
         `Template:    ${templateId}`,
         `Output:      ${writeResult.path}`,
-        writeResult.overwritten ? 'Status:      Overwritten' : 'Status:      New file',
+        writeResult.overwritten
+          ? 'Status:      Overwritten'
+          : 'Status:      New file',
         `Plugins:     ${finalEnabledCount} active`,
       ];
 

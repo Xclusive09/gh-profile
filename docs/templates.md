@@ -5,24 +5,28 @@ This guide explains how to create custom templates for gh-profile. Custom templa
 ## Template Structure
 
 A custom template consists of two required files:
+
 ```
-your-template/ 
-    ├── meta.json # Template metadata 
+your-template/
+    ├── meta.json # Template metadata
     └── index.ts # Template render function
 ```
+
 ### Metadata (meta.json)
 
 The metadata file defines template properties and must include these required fields:
+
 ```
-json 
-{ 
+json
+{
  "id": "your-template-id",
  "name": "Your Template Name",
- "description": "A description of your template", "category": "developer", "version": "1.0.0" 
+ "description": "A description of your template", "category": "developer", "version": "1.0.0"
 }
-``` 
+```
 
 Required fields:
+
 - `id`: Unique identifier for your template
 - `name`: Human-readable template name
 - `description`: Brief description of the template's purpose
@@ -30,25 +34,28 @@ Required fields:
 - `version`: Semantic version number
 
 Optional fields:
+
 - `author`: Template creator's name
 - `source`: Will be set automatically by gh-profile
 
 ### Render Function (index.ts)
 
 The render function receives normalized GitHub data and returns markdown content. Here's the minimal structure:
+
 ```
-typescript 
+typescript
 import type { NormalizedData } from '../../core/normalize.js';
 export default function render(data: NormalizedData): string { const { profile, repos, stats } = data;
 return `# ${profile.name}
 ${profile.bio}`; }
-``` 
+```
 
 ## Data Contract
 
 Your template will receive normalized data with these guaranteed fields:
 
 ### Profile Data
+
 ```
 typescript
  interface Profile {
@@ -56,19 +63,21 @@ typescript
    // Display name avatarUrl: string; // Profile picture URL profileUrl: string;
     // GitHub profile URL bio: string | null; // Profile bio company: string | null;
     // Company name location: string | null; blog: string | null; // Website URL twitter: string | null; // Twitter username email: string | null; followers: number; following: number; publicRepos: number; createdAt: Date; }
-``` 
+```
 
 ### Repository Data
+
 ```
 typescript
  interface Repository { name: string; // Repository name fullName: string; // owner/repo url: string; // GitHub repository URL description: string | null; language: string | null; stars: number; forks: number; watchers: number; issues: number; topics: string[]; homepage: string | null; isFork: boolean; isArchived: boolean; createdAt: Date; updatedAt: Date; pushedAt: Date; }
-``` 
+```
 
 ### Stats Data
+
 ```
 typescript
  interface ProfileStats { totalStars: number; // Sum of all repository stars totalForks: number; // Sum of all repository forks totalRepos: number; // Total number of repositories languages: Array<{ // Language usage statistics name: string; count: number; percentage: number; }>; topRepos: Repository[]; // Most starred repositories recentRepos: Repository[]; // Recently updated repositories }
-``` 
+```
 
 ## Testing Your Template
 
@@ -84,9 +93,10 @@ See the built-in templates' test files for examples.
 ## Example Template
 
 Here's a minimal working template example:
+
 ```
 typescript
- // index.ts 
+ // index.ts
  export default function render(data: NormalizedData): string { const { profile, repos } = data;
 let md = `# Hi, I'm ${profile.name || profile.username} 👋\n\n`;
 
@@ -104,8 +114,9 @@ md += `- [${repo.name}](${repo.url})\n`;
 return md.trim();
 }
 ```
+
 ```
-json 
+json
 // meta.json {
  "id": "example",
   "name": "Example Template",
@@ -118,6 +129,7 @@ json
 ## Custom Templates
 
 Want to create your own template? Check out our [Template Documentation](docs/templates.md) to learn how to:
+
 - Structure your template files
 - Define template metadata
 - Implement the render function

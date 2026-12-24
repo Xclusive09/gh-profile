@@ -11,125 +11,141 @@ import { cloneDeep } from 'lodash-es';
  * All hooks require pluginRegistry to be initialized first.
  */
 export class PluginRunner {
-    /**
-     * Run beforeRender hooks for all enabled plugins
-     * Accepts raw GitHubData and caches normalization/aggregation.
-     */
-    async runBeforeRenderRaw(rawData: import('../github/types.js').GitHubData): Promise<NormalizedData> {
-        const data = normalizedDataCache.get(rawData);
-        return this.runBeforeRender(data);
-    }
+  /**
+   * Run beforeRender hooks for all enabled plugins
+   * Accepts raw GitHubData and caches normalization/aggregation.
+   */
+  async runBeforeRenderRaw(
+    rawData: import('../github/types.js').GitHubData,
+  ): Promise<NormalizedData> {
+    const data = normalizedDataCache.get(rawData);
+    return this.runBeforeRender(data);
+  }
 
-    /**
-     * Run beforeRender hooks for all enabled plugins
-     * Each plugin receives a deep copy of the data to prevent mutation.
-     */
-    async runBeforeRender(data: NormalizedData): Promise<NormalizedData> {
-        if (!pluginRegistry.isInitialized()) {
-            throw new Error('PluginRegistry must be initialized before running plugin hooks.');
+  /**
+   * Run beforeRender hooks for all enabled plugins
+   * Each plugin receives a deep copy of the data to prevent mutation.
+   */
+  async runBeforeRender(data: NormalizedData): Promise<NormalizedData> {
+    if (!pluginRegistry.isInitialized()) {
+      throw new Error(
+        'PluginRegistry must be initialized before running plugin hooks.',
+      );
+    }
+    const plugins = pluginRegistry.getEnabledPlugins();
+    let currentData = data;
+
+    for (const plugin of plugins) {
+      if (plugin.beforeRender) {
+        try {
+          // Deep copy to prevent mutation
+          const context: PluginContext = {
+            data: cloneDeep(currentData),
+            content: '',
+            config: {},
+          };
+          await plugin.beforeRender(context);
+          // Only allow plugin to return a new data object, not mutate shared state
+          if (context.data && typeof context.data === 'object') {
+            currentData = context.data;
+          }
+        } catch (error) {
+          this.handleError(error, plugin, 'beforeRender');
         }
-        const plugins = pluginRegistry.getEnabledPlugins();
-        let currentData = data;
+      }
+    }
+    return currentData;
+  }
 
-        for (const plugin of plugins) {
-            if (plugin.beforeRender) {
-                try {
-                    // Deep copy to prevent mutation
-                    const context: PluginContext = {
-                        data: cloneDeep(currentData),
-                        content: '',
-                        config: {},
-                    };
-                    await plugin.beforeRender(context);
-                    // Only allow plugin to return a new data object, not mutate shared state
-                    if (context.data && typeof context.data === 'object') {
-                        currentData = context.data;
-                    }
-                } catch (error) {
-                    this.handleError(error, plugin, 'beforeRender');
-                }
-            }
+  /**
+   * Run render hooks for all enabled plugins
+   * Accepts raw GitHubData and caches normalization/aggregation.
+   */
+  async runRenderRaw(
+    rawData: import('../github/types.js').GitHubData,
+    content: string,
+  ): Promise<string> {
+    const data = normalizedDataCache.get(rawData);
+    return this.runRender(data, content);
+  }
+
+  /**
+   * Run render hooks for all enabled plugins
+   * Each plugin receives a deep copy of the data to prevent mutation.
+   */
+  async runRender(data: NormalizedData, content: string): Promise<string> {
+    if (!pluginRegistry.isInitialized()) {
+      throw new Error(
+        'PluginRegistry must be initialized before running plugin hooks.',
+      );
+    }
+    const plugins = pluginRegistry.getEnabledPlugins();
+    let currentContent = content;
+
+    for (const plugin of plugins) {
+      if (plugin.render) {
+        try {
+          // Deep copy to prevent mutation
+          const pluginData = cloneDeep(data);
+          const result = await plugin.render(currentContent, pluginData);
+          if (typeof result === 'string') {
+            currentContent = result;
+          }
+        } catch (error) {
+          this.handleError(error, plugin, 'render');
         }
-        return currentData;
+      }
     }
+    return currentContent;
+  }
+  /**
+   * Run afterRender hooks for all enabled plugins
+   * Accepts raw GitHubData and caches normalization/aggregation.
+   */
+  async runAfterRenderRaw(
+    rawData: import('../github/types.js').GitHubData,
+    content: string,
+  ): Promise<string> {
+    const data = normalizedDataCache.get(rawData);
+    return this.runAfterRender(data, content);
+  }
 
-    /**
-     * Run render hooks for all enabled plugins
-     * Accepts raw GitHubData and caches normalization/aggregation.
-     */
-    async runRenderRaw(rawData: import('../github/types.js').GitHubData, content: string): Promise<string> {
-        const data = normalizedDataCache.get(rawData);
-        return this.runRender(data, content);
+  /**
+   * Run afterRender hooks for all enabled plugins
+   * Each plugin receives a deep copy of the data to prevent mutation.
+   */
+  async runAfterRender(data: NormalizedData, content: string): Promise<string> {
+    if (!pluginRegistry.isInitialized()) {
+      throw new Error(
+        'PluginRegistry must be initialized before running plugin hooks.',
+      );
     }
+    const plugins = pluginRegistry.getEnabledPlugins();
+    let currentContent = content;
 
-    /**
-     * Run render hooks for all enabled plugins
-     * Each plugin receives a deep copy of the data to prevent mutation.
-     */
-    async runRender(data: NormalizedData, content: string): Promise<string> {
-        if (!pluginRegistry.isInitialized()) {
-            throw new Error('PluginRegistry must be initialized before running plugin hooks.');
+    for (const plugin of plugins) {
+      if (plugin.afterRender) {
+        try {
+          // Deep copy to prevent mutation
+          const pluginData = cloneDeep(data);
+          const result = await plugin.afterRender(currentContent, pluginData);
+          if (typeof result === 'string') {
+            currentContent = result;
+          }
+        } catch (error) {
+          this.handleError(error, plugin, 'afterRender');
         }
-        const plugins = pluginRegistry.getEnabledPlugins();
-        let currentContent = content;
-
-        for (const plugin of plugins) {
-            if (plugin.render) {
-                try {
-                    // Deep copy to prevent mutation
-                    const pluginData = cloneDeep(data);
-                    const result = await plugin.render(currentContent, pluginData);
-                    if (typeof result === 'string') {
-                        currentContent = result;
-                    }
-                } catch (error) {
-                    this.handleError(error, plugin, 'render');
-                }
-            }
-        }
-        return currentContent;
+      }
     }
-    /**
-     * Run afterRender hooks for all enabled plugins
-     * Accepts raw GitHubData and caches normalization/aggregation.
-     */
-    async runAfterRenderRaw(rawData: import('../github/types.js').GitHubData, content: string): Promise<string> {
-        const data = normalizedDataCache.get(rawData);
-        return this.runAfterRender(data, content);
-    }
+    return currentContent;
+  }
 
-    /**
-     * Run afterRender hooks for all enabled plugins
-     * Each plugin receives a deep copy of the data to prevent mutation.
-     */
-    async runAfterRender(data: NormalizedData, content: string): Promise<string> {
-        if (!pluginRegistry.isInitialized()) {
-            throw new Error('PluginRegistry must be initialized before running plugin hooks.');
-        }
-        const plugins = pluginRegistry.getEnabledPlugins();
-        let currentContent = content;
-
-        for (const plugin of plugins) {
-            if (plugin.afterRender) {
-                try {
-                    // Deep copy to prevent mutation
-                    const pluginData = cloneDeep(data);
-                    const result = await plugin.afterRender(currentContent, pluginData);
-                    if (typeof result === 'string') {
-                        currentContent = result;
-                    }
-                } catch (error) {
-                    this.handleError(error, plugin, 'afterRender');
-                }
-            }
-        }
-        return currentContent;
-    }
-
-    private handleError(error: unknown, plugin: Plugin, phase: string): void {
-        const message = error instanceof Error ? error.message : 'Unknown error';
-        logger.warn(`Plugin '${plugin.metadata.id}' failed during ${phase}: ${message}`);
-    }
+  private handleError(error: unknown, plugin: Plugin, phase: string): void {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    logger.warn(
+      `Plugin '${plugin.metadata.id}' failed during ${phase}: ${message}`,
+    );
+  }
 }
 
 export const pluginRunner = new PluginRunner();

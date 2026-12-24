@@ -12,7 +12,7 @@ export function aggregateLanguages(repos: Repository[]): LanguageStats[] {
 
   const total = Array.from(languageCounts.values()).reduce(
     (sum, count) => sum + count,
-    0
+    0,
   );
 
   const languages: LanguageStats[] = Array.from(languageCounts.entries())
