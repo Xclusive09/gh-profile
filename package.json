@@ -23,7 +23,9 @@
   "packageManager": "pnpm@10.26.0",
   "scripts": {
     "build": "tsc",
+    "build:web": "pnpm build && pnpm --filter @gh-profile/web build",
     "dev": "tsc --watch",
+    "dev:web": "pnpm build && pnpm --filter @gh-profile/web dev",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
