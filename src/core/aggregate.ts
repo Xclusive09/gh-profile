@@ -34,11 +34,20 @@ export function aggregateTotalForks(repos: Repository[]): number {
   return repos.reduce((total, repo) => total + repo.forks, 0);
 }
 
-export function getTopRepos(repos: Repository[], limit = 6): Repository[] {
-  return [...repos]
+/** Pinned repositories first, in the given order, then the most starred. */
+export function getTopRepos(
+  repos: Repository[],
+  limit = 6,
+  pinned: string[] = [],
+): Repository[] {
+  const byStars = repos
     .filter((repo) => !repo.isFork && !repo.isArchived)
-    .sort((a, b) => b.stars - a.stars)
-    .slice(0, limit);
+    .sort((a, b) => b.stars - a.stars);
+  const pinnedRepos = pinned.flatMap(
+    (name) =>
+      repos.find((r) => r.name.toLowerCase() === name.toLowerCase()) ?? [],
+  );
+  return [...new Set([...pinnedRepos, ...byStars])].slice(0, limit);
 }
 
 export function getRecentRepos(repos: Repository[], limit = 6): Repository[] {
@@ -48,13 +57,16 @@ export function getRecentRepos(repos: Repository[], limit = 6): Repository[] {
     .slice(0, limit);
 }
 
-export function aggregateStats(repos: Repository[]): ProfileStats {
+export function aggregateStats(
+  repos: Repository[],
+  pinned: string[] = [],
+): ProfileStats {
   return {
     totalStars: aggregateTotalStars(repos),
     totalForks: aggregateTotalForks(repos),
     totalRepos: repos.length,
     languages: aggregateLanguages(repos),
-    topRepos: getTopRepos(repos),
+    topRepos: getTopRepos(repos, 6, pinned),
     recentRepos: getRecentRepos(repos),
   };
 }
