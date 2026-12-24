@@ -1,7 +1,7 @@
 import { resolve, join } from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
-import { logger } from '../cli/logger.js';
+import { logger } from '../core/logger.js';
 import { pluginRegistry } from './registry.js';
 import type { Config } from '../config/types.js';
 

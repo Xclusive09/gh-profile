@@ -1,4 +1,4 @@
-import { logger } from '../cli/logger.js';
+import { logger } from '../core/logger.js';
 import { pluginRegistry } from './registry.js';
 import type { Plugin, PluginContext } from './types.js';
 import type { NormalizedData } from '../core/normalize.js';

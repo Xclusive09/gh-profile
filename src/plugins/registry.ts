@@ -1,4 +1,4 @@
-import { logger } from '../cli/logger.js';
+import { logger } from '../core/logger.js';
 import type {
   Plugin,
   PluginOptions,

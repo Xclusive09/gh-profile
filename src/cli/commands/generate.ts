@@ -7,7 +7,7 @@ import { getTemplate, templateRegistry } from '../../templates/index.js';
 import { writeOutput } from '../../output/writer.js';
 import { loadConfig } from '../../config/loadConfig.js';
 import { pluginRegistry } from '../../plugins/registry.js';
-import { logger, ExitCode } from '../../cli/logger.js';
+import { logger, ExitCode } from '../../core/logger.js';
 
 export interface GenerateOptions {
   template?: string;

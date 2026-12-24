@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import { getTemplate } from '../../templates/index.js';
 import { GitHubClient } from '../../github/client.js';
 import { normalize } from '../../core/normalize.js';
-import { logger } from '../logger.js';
+import { logger } from '../../core/logger.js';
 import type { GitHubClientOptions } from '../../github/types.js';
 
 export function createPreviewCommand(): Command {

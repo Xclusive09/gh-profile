@@ -10,7 +10,7 @@ import type {
 import { minimalTemplate } from './minimal.js';
 import { showcaseTemplate } from './showcase.js';
 import { statsHeavyTemplate } from './stats-heavy.js';
-import { logger } from '../cli/logger.js';
+import { logger } from '../core/logger.js';
 
 /**
  * Central registry for all templates

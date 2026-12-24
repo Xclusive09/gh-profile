@@ -1,4 +1,4 @@
-import { logger } from '../cli/logger.js';
+import { logger } from './logger.js';
 import { templateRegistry } from '../templates/index.js';
 import { normalize } from './normalize.js';
 import { pluginRunner } from '../plugins/runner.js';

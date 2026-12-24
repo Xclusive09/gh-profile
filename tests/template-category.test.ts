@@ -8,7 +8,7 @@ const mockExit = vi
   .mockImplementation(() => undefined as never);
 
 // Mock logger
-vi.mock('../src/cli/logger.js', () => ({
+vi.mock('../src/core/logger.js', () => ({
   logger: {
     error: vi.fn(),
     info: vi.fn(),
@@ -66,7 +66,7 @@ describe('Template Category Filtering', () => {
     const command = createTemplatesCommand();
     await command.parseAsync(['node', 'test', '--category', 'developer']);
 
-    const logger = await import('../src/cli/logger.js');
+    const logger = await import('../src/core/logger.js');
     expect(logger.logger.header).toHaveBeenCalledWith('Templates (developer)');
   });
 
@@ -74,7 +74,7 @@ describe('Template Category Filtering', () => {
     const command = createTemplatesCommand();
     await command.parseAsync(['node', 'test', '--category', 'invalid']);
 
-    const logger = await import('../src/cli/logger.js');
+    const logger = await import('../src/core/logger.js');
     expect(logger.logger.error).toHaveBeenCalledWith(
       expect.stringContaining('Invalid category'),
     );
@@ -86,7 +86,7 @@ describe('Template Category Filtering', () => {
     const command = createTemplatesCommand();
     await command.parseAsync(['node', 'test', '--category', 'founder']);
 
-    const logger = await import('../src/cli/logger.js');
+    const logger = await import('../src/core/logger.js');
     expect(logger.logger.info).toHaveBeenCalledWith(
       expect.stringContaining('No templates found'),
     );

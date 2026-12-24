@@ -1,6 +1,6 @@
 import { Command } from 'commander';
 import { templateRegistry } from '../../templates/index.js';
-import { logger } from '../logger.js';
+import { logger } from '../../core/logger.js';
 import type { TemplateCategory } from '../../templates/types.js';
 
 const VALID_CATEGORIES: TemplateCategory[] = [
