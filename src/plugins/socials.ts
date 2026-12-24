@@ -1,5 +1,6 @@
+import { websiteUrl } from '../templates/helpers.js';
 import type { Plugin } from './types.js';
-import type { NormalizedData } from '../core/normalize.js';
+import type { NormalizedData } from '../core/models.js';
 
 export const socialsPlugin: Plugin = {
   metadata: {
@@ -17,10 +18,8 @@ export const socialsPlugin: Plugin = {
 
     if (profile.location) links.push(`🌍 ${profile.location}`);
     if (profile.company) links.push(`💼 ${profile.company}`);
-    if (profile.blog) {
-      const url = profile.blog.startsWith('http')
-        ? profile.blog
-        : `https://${profile.blog}`;
+    const url = profile.blog && websiteUrl(profile.blog);
+    if (profile.blog && url) {
       links.push(`🌐 [${profile.blog.replace(/^https?:\/\//, '')}](${url})`);
     }
     if (profile.twitter) {

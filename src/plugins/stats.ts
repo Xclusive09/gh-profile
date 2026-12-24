@@ -1,5 +1,5 @@
 import type { Plugin } from './types.js';
-import type { NormalizedData } from '../core/normalize.js';
+import type { NormalizedData } from '../core/models.js';
 
 export const statsPlugin: Plugin = {
   metadata: {
@@ -28,13 +28,13 @@ export const statsPlugin: Plugin = {
       statsSection += '### Languages\n\n';
 
       const max = Math.max(...stats.languages.map((l) => l.count));
-      stats.languages
+      [...stats.languages]
         .sort((a, b) => b.percentage - a.percentage)
         .slice(0, 8)
         .forEach((lang) => {
           const width = Math.round((lang.count / max) * 25);
           const bar = '█'.repeat(width) + '░'.repeat(25 - width);
-          statsSection += `\`${lang.name.padEnd(12)}\` ${bar} ${lang.percentage}%\n`;
+          statsSection += `\`${lang.name.padEnd(12)}\` ${bar} ${lang.percentage}%  \n`;
         });
     }
 

@@ -1,5 +1,5 @@
 import type { Plugin } from './types.js';
-import type { NormalizedData } from '../core/normalize.js';
+import type { NormalizedData } from '../core/models.js';
 
 export const projectsPlugin: Plugin = {
   metadata: {
