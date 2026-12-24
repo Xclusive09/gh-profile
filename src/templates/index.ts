@@ -1,135 +1,70 @@
+import { existsSync } from 'node:fs';
+import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import type {
-  Template,
-  TemplateMetadata,
-  TemplateFunction,
-  TemplateRegistryEntry,
-  LocalTemplateFiles,
-} from './types.js';
+import { pathToFileURL } from 'node:url';
+import { logger } from '../core/logger.js';
+import { errorMessage } from '../core/errors.js';
 import { minimalTemplate } from './minimal.js';
 import { showcaseTemplate } from './showcase.js';
 import { statsHeavyTemplate } from './stats-heavy.js';
-import { logger } from '../core/logger.js';
+import {
+  TEMPLATE_CATEGORIES,
+  type Template,
+  type TemplateMetadata,
+} from './types.js';
 
-/**
- * Central registry for all templates
- */
+const DEFAULT_TEMPLATES_DIR = 'templates';
+// Node runs .ts files directly from 22.18 on; older versions need .js or .mjs.
+const ENTRY_POINTS = ['index.js', 'index.mjs', 'index.ts'];
+const REQUIRED_METADATA = ['id', 'name', 'description', 'category', 'version'];
+
 export class TemplateRegistry {
-  private templates: Map<string, TemplateRegistryEntry> = new Map();
-  private templatesDir: string = 'templates';
+  private templates = new Map<string, Template>();
 
   constructor() {
-    this.registerBuiltInTemplates();
-    // Load local templates asynchronously (non-blocking)
-    this.loadLocalTemplates().catch((err) => {
-      logger.warn(
-        `Failed to auto-load local templates: ${err instanceof Error ? err.message : 'unknown error'}`,
-      );
-    });
+    this.register(minimalTemplate);
+    this.register(showcaseTemplate);
+    this.register(statsHeavyTemplate);
   }
 
-  private registerBuiltInTemplates(): void {
-    this.register(minimalTemplate, true);
-    this.register(showcaseTemplate, true);
-    this.register(statsHeavyTemplate, true);
-  }
-
-  /**
-   * Load templates from local filesystem (async)
-   */
-  public async loadLocalTemplates(customPath?: string): Promise<void> {
-    const basePath = customPath || resolve(process.cwd(), this.templatesDir);
-
-    if (!existsSync(basePath)) {
-      logger.info(`No local templates directory found at ${basePath}`);
-      return;
-    }
-
-    try {
-      const entries = readdirSync(basePath, { withFileTypes: true });
-
-      for (const entry of entries) {
-        if (entry.isDirectory()) {
-          const templateDir = join(basePath, entry.name);
-          await this.loadLocalTemplate(templateDir);
-        }
-      }
-    } catch (error) {
-      logger.warn(
-        `Failed to load local templates from ${basePath}: ${error instanceof Error ? error.message : 'unknown error'}`,
-      );
-    }
-  }
-
-  private async loadLocalTemplate(templateDir: string): Promise<void> {
-    const files = this.findTemplateFiles(templateDir);
-    if (!files) return;
-
-    try {
-      const metaContent = readFileSync(files.metaPath, 'utf-8');
-      const meta = JSON.parse(metaContent) as TemplateMetadata;
-      meta.source = 'local';
-      meta.path = templateDir;
-
-      const module = await import(files.indexPath);
-      const template: Template = {
-        metadata: meta,
-        render: module.default as TemplateFunction,
-      };
-
-      this.register(template, false);
-      logger.info(`Loaded local template: ${template.metadata.id}`);
-    } catch (error) {
-      logger.warn(
-        `Failed to load template from ${templateDir}: ${error instanceof Error ? error.message : 'unknown error'}`,
-      );
-    }
-  }
-
-  private findTemplateFiles(templateDir: string): LocalTemplateFiles | null {
-    const metaPath = join(templateDir, 'meta.json');
-    const indexPath = join(templateDir, 'index.ts');
-
-    if (!existsSync(metaPath) || !existsSync(indexPath)) {
-      return null;
-    }
-
-    return { metaPath, indexPath };
-  }
-
-  register(template: Template, builtIn: boolean = false): void {
-    const { id } = template.metadata;
-
+  register(template: Template): void {
+    const { id, category } = template.metadata;
     if (this.templates.has(id)) {
       throw new Error(`Template with id '${id}' is already registered`);
     }
+    if (!TEMPLATE_CATEGORIES.includes(category)) {
+      throw new Error(`Invalid category '${category}' in template '${id}'`);
+    }
+    this.templates.set(id, template);
+  }
 
-    this.templates.set(id, { template, builtIn });
+  /**
+   * Load custom templates: folders with a meta.json and an index file. A broken
+   * template is skipped with a warning.
+   */
+  async loadLocalTemplates(directory?: string): Promise<void> {
+    const root = resolve(directory ?? DEFAULT_TEMPLATES_DIR);
+    if (!existsSync(root)) {
+      if (directory) logger.warn(`Templates directory not found: ${root}`);
+      return;
+    }
+
+    const entries = await readdir(root, { withFileTypes: true });
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      const path = join(root, entry.name);
+      if (!entry.isDirectory() || !existsSync(join(path, 'meta.json')))
+        continue;
+      try {
+        this.register(await loadTemplate(path));
+      } catch (error) {
+        logger.warn(`Skipped template ${path}: ${errorMessage(error)}`);
+      }
+    }
   }
 
   get(id: string): Template | undefined {
-    return this.templates.get(id)?.template;
-  }
-
-  getAll(): Template[] {
-    return Array.from(this.templates.values()).map((entry) => entry.template);
-  }
-
-  getBuiltIn(): Template[] {
-    return Array.from(this.templates.values())
-      .filter((entry) => entry.builtIn)
-      .map((entry) => entry.template);
-  }
-
-  getLocal(): Template[] {
-    return Array.from(this.templates.values())
-      .filter((entry) => !entry.builtIn)
-      .map((entry) => entry.template);
-  }
-
-  getByCategory(category: string): Template[] {
-    return this.getAll().filter((t) => t.metadata.category === category);
+    return this.templates.get(id);
   }
 
   has(id: string): boolean {
@@ -137,22 +72,36 @@ export class TemplateRegistry {
   }
 
   listMetadata(): TemplateMetadata[] {
-    return this.getAll().map((t) => t.metadata);
+    return [...this.templates.values()].map((t) => t.metadata);
   }
 }
 
-// Export singleton instance
+async function loadTemplate(directory: string): Promise<Template> {
+  const meta = JSON.parse(
+    await readFile(join(directory, 'meta.json'), 'utf-8'),
+  ) as TemplateMetadata;
+  const missing = REQUIRED_METADATA.filter((field) => !(field in meta));
+  if (missing.length > 0) {
+    throw new Error(`meta.json is missing: ${missing.join(', ')}`);
+  }
+
+  const file = ENTRY_POINTS.map((name) => join(directory, name)).find(
+    existsSync,
+  );
+  if (!file) throw new Error(`none of ${ENTRY_POINTS.join(', ')} found`);
+
+  const module = await import(pathToFileURL(file).href);
+  if (typeof module.default !== 'function') {
+    throw new Error('the index file must default-export a render function');
+  }
+  return {
+    metadata: { ...meta, source: 'local', path: directory },
+    render: module.default,
+  };
+}
+
 export const templateRegistry = new TemplateRegistry();
 
-// Export convenience functions
-export function getTemplate(id: string): Template | undefined {
-  return templateRegistry.get(id);
-}
-
-export function getAllTemplates(): Template[] {
-  return templateRegistry.getAll();
-}
-
-export function getLocalTemplates(): Template[] {
-  return templateRegistry.getLocal();
+export function listTemplates(): TemplateMetadata[] {
+  return templateRegistry.listMetadata();
 }

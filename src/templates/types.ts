@@ -1,9 +1,15 @@
-import type { NormalizedData } from '../core/normalize.js';
+import type { NormalizedData } from '../core/models.js';
 
 /**
  * Valid template categories
  */
-export type TemplateCategory = 'developer' | 'designer' | 'founder' | 'generic';
+export const TEMPLATE_CATEGORIES = [
+  'developer',
+  'designer',
+  'founder',
+  'generic',
+] as const;
+export type TemplateCategory = (typeof TEMPLATE_CATEGORIES)[number];
 
 /**
  * Metadata that describes a template
@@ -38,20 +44,4 @@ export type TemplateFunction = (data: NormalizedData) => string;
 export interface Template {
   metadata: TemplateMetadata;
   render: TemplateFunction;
-}
-
-/**
- * Template registry entry
- */
-export interface TemplateRegistryEntry {
-  template: Template;
-  builtIn: boolean;
-}
-
-/**
- * Local template file structure
- */
-export interface LocalTemplateFiles {
-  metaPath: string;
-  indexPath: string;
 }

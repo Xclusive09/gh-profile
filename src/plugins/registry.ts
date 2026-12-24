@@ -1,348 +1,138 @@
 import { logger } from '../core/logger.js';
-import type {
-  Plugin,
-  PluginOptions,
-  PluginHook,
-  PluginRegistration,
+import { errorMessage } from '../core/errors.js';
+import {
+  isPlugin,
+  type Plugin,
+  type PluginHook,
+  type PluginOptions,
+  type PluginRegistration,
 } from './types.js';
-import type { Config } from '../config/types.js';
-import { isPlugin } from './types.js';
 
-/**
- * Plugin Registry to manage plugins
- */
+const HOOKS: PluginHook[] = ['init', 'beforeRender', 'render', 'afterRender'];
+
 export class PluginRegistry {
   private plugins = new Map<string, PluginRegistration>();
   private initialized = false;
-  private readonly supportedHooks: PluginHook[] = [
-    'init',
-    'beforeRender',
-    'render',
-    'afterRender',
-  ];
 
-  constructor() {
-    // Initialize with core metadata
-    logger.debug('PluginRegistry initialized');
-  }
-
-  /**
-   * Register a plugin with options
-   */
+  /** Register a plugin, enabled unless told otherwise. Invalid ones are skipped. */
   register(plugin: Plugin, options: PluginOptions = {}): void {
-    if (!this.validatePlugin(plugin)) {
+    if (!isPlugin(plugin)) {
       logger.warn(
-        `Plugin validation failed for: ${(plugin as Plugin)?.metadata?.id || 'unknown'}`,
+        `Skipped an invalid plugin: ${(plugin as Plugin)?.metadata?.id ?? 'unknown'}`,
       );
       return;
     }
 
     const { id } = plugin.metadata;
-
     if (this.plugins.has(id)) {
-      logger.warn(`Plugin '${id}' already registered. Skipping.`);
+      logger.warn(`Plugin '${id}' is already registered. Skipped.`);
+      return;
+    }
+    const badHook = HOOKS.find(
+      (hook) =>
+        plugin[hook] !== undefined && typeof plugin[hook] !== 'function',
+    );
+    if (badHook) {
+      logger.warn(`Plugin '${id}' skipped: '${badHook}' must be a function.`);
       return;
     }
 
-    const registration: PluginRegistration = {
+    const enabled = options.enabled ?? true;
+    this.plugins.set(id, {
       plugin,
-      options: {
-        enabled: options.enabled ?? true, // Default to enabled
-        config: options.config || {},
-      },
-      enabled: options.enabled ?? true,
-    };
-
-    this.plugins.set(id, registration);
-    logger.debug(
-      `Registered plugin: ${id} (${registration.enabled ? 'enabled' : 'disabled'})`,
-    );
+      options: { enabled, config: options.config ?? {} },
+      enabled,
+    });
   }
 
   /**
-   * Initialize all enabled plugins
+   * Apply per-plugin options, then run `init` on the enabled plugins. A plugin
+   * whose `init` throws is disabled.
    */
   async initialize(
     pluginOptions: Record<string, PluginOptions> = {},
-    config?: Config,
   ): Promise<void> {
-    if (this.initialized) {
-      logger.debug('PluginRegistry already initialized');
-      return;
-    }
+    if (this.initialized) return;
 
-    logger.info('Initializing plugins...');
-
-    // Apply configuration overrides first
-    this.applyConfigOverrides(config);
-
-    // Apply runtime options
-    this.applyPluginOptions(pluginOptions);
-
-    // Initialize enabled plugins
-    const initPromises: Promise<void>[] = [];
-
-    for (const [id, registration] of this.plugins) {
-      if (!registration.enabled) {
-        logger.debug(`Skipping disabled plugin: ${id}`);
+    for (const [id, options] of Object.entries(pluginOptions)) {
+      const registration = this.plugins.get(id);
+      if (!registration) {
+        const known = [...this.plugins.keys()].join(', ') || 'none';
+        logger.warn(`Unknown plugin '${id}' ignored. Available: ${known}`);
         continue;
       }
-
-      initPromises.push(
-        this.initializePlugin(id, registration).catch((error) => {
-          logger.warn(
-            `Plugin '${id}' initialization failed, disabling: ${error instanceof Error ? error.message : String(error)}`,
-          );
-          registration.enabled = false;
-        }),
-      );
+      registration.enabled = options.enabled ?? registration.enabled;
+      registration.options = {
+        enabled: registration.enabled,
+        config: { ...registration.options.config, ...options.config },
+      };
     }
 
-    await Promise.allSettled(initPromises);
-    this.initialized = true;
-
-    const enabledCount = this.getEnabledPlugins().length;
-    logger.info(
-      `Plugin system initialized. ${enabledCount} plugin(s) enabled.`,
+    await Promise.all(
+      [...this.plugins].map(async ([id, registration]) => {
+        if (!registration.enabled) return;
+        try {
+          await registration.plugin.init?.(registration.options);
+        } catch (error) {
+          registration.enabled = false;
+          logger.warn(
+            `Plugin '${id}' failed to start and was disabled: ${errorMessage(error)}`,
+          );
+        }
+      }),
     );
+    this.initialized = true;
   }
 
-  /**
-   * Get plugin by ID
-   */
   getPlugin(id: string): Plugin | undefined {
     return this.plugins.get(id)?.plugin;
   }
 
-  /**
-   * Get all registered plugins
-   */
   getAllPlugins(): Plugin[] {
-    return Array.from(this.plugins.values()).map((r) => r.plugin);
+    return [...this.plugins.values()].map((r) => r.plugin);
   }
 
-  /**
-   * Get enabled plugins
-   */
   getEnabledPlugins(): Plugin[] {
-    return Array.from(this.plugins.values())
+    return [...this.plugins.values()]
       .filter((r) => r.enabled)
       .map((r) => r.plugin);
   }
 
-  /**
-   * Get enabled plugins that implement a specific hook
-   */
   getPluginsWithHook(hook: PluginHook): Plugin[] {
-    return this.getEnabledPlugins().filter(
-      (plugin) =>
-        typeof (plugin as unknown as Record<string, unknown>)[hook] ===
-        'function',
-    );
+    return this.getEnabledPlugins().filter((plugin) => plugin[hook]);
   }
 
-  /**
-   * Enable a plugin
-   */
+  getConfig(id: string): Record<string, unknown> {
+    return this.plugins.get(id)?.options.config ?? {};
+  }
+
   enablePlugin(id: string): void {
-    const registration = this.plugins.get(id);
-    if (registration) {
-      registration.enabled = true;
-      registration.options.enabled = true;
-      logger.debug(`Enabled plugin: ${id}`);
-    }
+    this.setEnabled(id, true);
   }
 
-  /**
-   * Disable a plugin
-   */
   disablePlugin(id: string): void {
-    const registration = this.plugins.get(id);
-    if (registration) {
-      registration.enabled = false;
-      registration.options.enabled = false;
-      logger.debug(`Disabled plugin: ${id}`);
-    }
+    this.setEnabled(id, false);
   }
 
-  /**
-   * Check if a plugin is enabled
-   */
   isEnabled(id: string): boolean {
     return this.plugins.get(id)?.enabled ?? false;
   }
 
-  /**
-   * Check if plugin system is initialized
-   */
   isInitialized(): boolean {
     return this.initialized;
   }
 
-  /**
-   * Reset registry (for testing)
-   */
   reset(): void {
     this.plugins.clear();
     this.initialized = false;
-    logger.debug('PluginRegistry reset');
   }
 
-  /**
-   * Execute a specific hook on all enabled plugins
-   */
-  async executeHook<T extends PluginHook>(
-    hook: T,
-    ...args: Parameters<NonNullable<Plugin[T]>>
-  ): Promise<void> {
-    if (!this.initialized) {
-      throw new Error('PluginRegistry not initialized');
-    }
-
-    const plugins = this.getPluginsWithHook(hook);
-
-    if (plugins.length === 0) {
-      return;
-    }
-
-    logger.debug(`Executing '${hook}' hook on ${plugins.length} plugin(s)`);
-
-    const executions = plugins.map(async (plugin) => {
-      try {
-        const hookFn = (plugin as unknown as Record<string, unknown>)[hook] as (
-          ...args: unknown[]
-        ) => unknown;
-        await hookFn(...args);
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : String(error);
-        logger.warn(
-          `Plugin '${plugin.metadata.id}' failed during '${hook}' hook: ${errorMessage}`,
-        );
-
-        // Don't disable plugin for runtime hook failures, just log
-        if (hook === 'init') {
-          this.disablePlugin(plugin.metadata.id);
-        }
-      }
-    });
-
-    await Promise.allSettled(executions);
-  }
-
-  private async initializePlugin(
-    id: string,
-    registration: PluginRegistration,
-  ): Promise<void> {
-    const { plugin, options } = registration;
-
-    if (!plugin.init) {
-      return; // No init hook
-    }
-
-    try {
-      await plugin.init(options);
-      logger.debug(`Plugin '${id}' initialized successfully`);
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : String(error);
-      logger.error(
-        `Plugin '${id}' initialization failed:` + ` ${errorMessage}`,
-      );
-      throw error;
-    }
-  }
-
-  private applyConfigOverrides(config?: Config): void {
-    // If no plugins config, fallback: all plugins enabled by default
-    if (!config?.plugins) {
-      logger.debug('No plugin config found; all plugins enabled by default.');
-      return;
-    }
-
-    for (const [pluginId, configValue] of Object.entries(config.plugins)) {
-      const registration = this.plugins.get(pluginId);
-
-      if (!registration) {
-        logger.debug(
-          `Config references unknown plugin '${pluginId}' - ignoring`,
-        );
-        continue;
-      }
-
-      if (typeof configValue === 'boolean') {
-        registration.enabled = configValue;
-        registration.options.enabled = configValue;
-        logger.debug(
-          `Plugin '${pluginId}' ${configValue ? 'enabled' : 'disabled'} via config`,
-        );
-      } else {
-        logger.warn(
-          `Plugin config for '${pluginId}' should be true/false. Got: ${typeof configValue}. Defaulting to enabled.`,
-        );
-        registration.enabled = true;
-        registration.options.enabled = true;
-      }
-    }
-  }
-
-  private applyPluginOptions(
-    pluginOptions: Record<string, PluginOptions>,
-  ): void {
-    for (const [pluginId, options] of Object.entries(pluginOptions)) {
-      const registration = this.plugins.get(pluginId);
-
-      if (!registration) {
-        logger.debug(
-          `Options provided for unknown plugin '${pluginId}' - ignoring`,
-        );
-        continue;
-      }
-
-      // Merge options
-      registration.options = {
-        ...registration.options,
-        ...options,
-        config: {
-          ...registration.options.config,
-          ...options.config,
-        },
-      };
-
-      // Update enabled state if specified
-      if (typeof options.enabled === 'boolean') {
-        registration.enabled = options.enabled;
-      }
-    }
-  }
-
-  private validatePlugin(plugin: unknown): plugin is Plugin {
-    // Use the type guard from types.ts
-    if (!isPlugin(plugin)) {
-      return false;
-    }
-
-    // Additional runtime validation
-    const { id } = plugin.metadata;
-
-    // Check for duplicate IDs
-    if (this.plugins.has(id)) {
-      logger.warn(`Duplicate plugin ID detected: ${id}`);
-      return false;
-    }
-
-    // Validate hook signatures
-    for (const hook of this.supportedHooks) {
-      const hookFn = (plugin as unknown as Record<string, unknown>)[hook];
-      if (hookFn !== undefined && typeof hookFn !== 'function') {
-        logger.warn(`Plugin '${id}': '${hook}' must be a function`);
-        return false;
-      }
-    }
-
-    return true;
+  private setEnabled(id: string, enabled: boolean): void {
+    const registration = this.plugins.get(id);
+    if (!registration) return;
+    registration.enabled = enabled;
+    registration.options.enabled = enabled;
   }
 }
 
-// Singleton instance
 export const pluginRegistry = new PluginRegistry();

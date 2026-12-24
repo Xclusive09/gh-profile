@@ -1,46 +1,129 @@
-import { logger } from './logger.js';
-import { templateRegistry } from '../templates/index.js';
-import { normalize } from './normalize.js';
-import { pluginRunner } from '../plugins/runner.js';
-import { pluginRegistry } from '../plugins/registry.js';
 import type { GitHubData } from '../github/types.js';
+import { GitHubClient } from '../github/client.js';
+import { builtInPlugins } from '../plugins/built-in.js';
+import { PluginRegistry } from '../plugins/registry.js';
+import { PluginRunner } from '../plugins/runner.js';
+import type { Plugin, PluginOptions } from '../plugins/types.js';
+import { templateRegistry } from '../templates/index.js';
+import { ExitCode, GhProfileError } from './errors.js';
+import type { DisplayOptions, NormalizedData } from './models.js';
+import { normalize } from './normalize.js';
+import { sanitizeTechStack } from './sanitize.js';
 
-export async function generate(
-  data: GitHubData,
-  templateId: string,
-): Promise<string> {
-  // Get template
-  const template = templateRegistry.get(templateId);
-  if (!template) {
-    logger.error(`Template '${templateId}' not found`);
-    throw new Error(`Template '${templateId}' not found`);
+export const DEFAULT_TEMPLATE_ID = 'minimal';
+
+export interface RenderOptions {
+  /** Template id. Defaults to `minimal`. */
+  template?: string;
+  /** Plugin id -> on/off. Built-in plugins are off unless enabled here. */
+  plugins?: Record<string, boolean>;
+  /** Additional plugins to register. These are on unless disabled in `plugins`. */
+  extraPlugins?: Plugin[];
+  /** Tools and frameworks to show, e.g. `['git', 'react']`. */
+  tools?: string[];
+  /** Repository names to leave out. */
+  excludeRepos?: string[];
+  /** Repository names to feature first. */
+  pinnedRepos?: string[];
+  /** Hide parts of the template. */
+  display?: DisplayOptions;
+}
+
+export interface GenerateReadmeOptions extends RenderOptions {
+  token?: string;
+  /** Include private repositories. Requires a token owned by `username`. */
+  includePrivate?: boolean;
+}
+
+export interface RenderResult {
+  markdown: string;
+  template: string;
+  activePlugins: string[];
+  data: NormalizedData;
+}
+
+/** GitHub usernames: letters, digits and hyphens, at most 39 characters. */
+export function isValidUsername(username: string): boolean {
+  return /^[a-z\d][a-z\d-]{0,38}$/i.test(username);
+}
+
+export function assertTemplate(id: string): void {
+  if (!templateRegistry.has(id)) {
+    const available = templateRegistry
+      .listMetadata()
+      .map((t) => t.id)
+      .join(', ');
+    throw new GhProfileError(
+      `Unknown template: ${id}\nAvailable: ${available}`,
+      ExitCode.ValidationError,
+    );
   }
+}
 
-  try {
-    // Ensure plugins are initialized before running hooks
-    if (!pluginRegistry.isInitialized()) {
-      await pluginRegistry.initialize();
-    }
+/**
+ * Turn raw GitHub data into a README. Every call uses its own plugin registry,
+ * so concurrent calls cannot affect each other.
+ */
+export async function renderReadme(
+  raw: GitHubData,
+  options: RenderOptions = {},
+): Promise<RenderResult> {
+  const templateId = options.template ?? DEFAULT_TEMPLATE_ID;
+  assertTemplate(templateId);
+  const template = templateRegistry.get(templateId)!;
 
-    // Normalize data
-    let normalizedData = normalize(data);
-
-    // Run beforeRender plugins (deterministic order, isolated context)
-    normalizedData = await pluginRunner.runBeforeRender(normalizedData);
-
-    // Generate initial content
-    let content = template.render(normalizedData);
-
-    // Run render plugins (deterministic order, isolated context)
-    content = await pluginRunner.runRender(normalizedData, content);
-
-    // Run afterRender plugins (deterministic order, isolated context)
-    content = await pluginRunner.runAfterRender(normalizedData, content);
-
-    return content;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    logger.error(`Failed to generate content: ${message}`);
-    throw error;
+  const registry = new PluginRegistry();
+  for (const plugin of builtInPlugins) {
+    registry.register(plugin, { enabled: false });
   }
+  for (const plugin of options.extraPlugins ?? []) {
+    registry.register(plugin);
+  }
+  const pluginOptions: Record<string, PluginOptions> = {};
+  for (const [id, enabled] of Object.entries(options.plugins ?? {})) {
+    pluginOptions[id] = { enabled };
+  }
+  await registry.initialize(pluginOptions);
+  const runner = new PluginRunner(registry);
+
+  let data = normalize(raw, {
+    excludeRepos: options.excludeRepos,
+    pinnedRepos: options.pinnedRepos,
+  });
+  if (options.tools?.length) data.tools = sanitizeTechStack(options.tools);
+  if (options.display) data.display = options.display;
+
+  data = await runner.runBeforeRender(data);
+  // End with a newline so a section a plugin appends is not swallowed by the
+  // template's closing HTML block.
+  let markdown = template.render(data).trimEnd() + '\n';
+  markdown = await runner.runRender(data, markdown);
+  markdown = await runner.runAfterRender(data, markdown);
+
+  return {
+    markdown: markdown.trimEnd() + '\n',
+    template: templateId,
+    activePlugins: registry.getEnabledPlugins().map((p) => p.metadata.id),
+    data,
+  };
+}
+
+/** Fetch a GitHub profile and turn it into a README. */
+export async function generateReadme(
+  username: string,
+  options: GenerateReadmeOptions = {},
+): Promise<RenderResult> {
+  if (!isValidUsername(username)) {
+    throw new GhProfileError(
+      `Invalid GitHub username: "${username}"`,
+      ExitCode.ValidationError,
+    );
+  }
+  assertTemplate(options.template ?? DEFAULT_TEMPLATE_ID);
+
+  const client = new GitHubClient({ token: options.token });
+  const raw = await client.fetchAll(username, {
+    includePrivate: options.includePrivate,
+  });
+  return renderReadme(raw, options);
 }

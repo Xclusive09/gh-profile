@@ -1,4 +1,4 @@
-import type { NormalizedData } from '../core/normalize.js';
+import type { NormalizedData } from '../core/models.js';
 
 /**
  * Plugin metadata interface
@@ -125,35 +125,10 @@ export function isPlugin(obj: unknown): obj is Plugin {
 }
 
 /**
- * Plugin error types
- */
-export class PluginError extends Error {
-  constructor(
-    message: string,
-    public readonly pluginId: string,
-    public readonly phase: PluginHook,
-  ) {
-    super(`Plugin ${pluginId} failed during ${phase}: ${message}`);
-    this.name = 'PluginError';
-  }
-}
-
-/**
  * Valid plugin hook names
  * Used for strict type checking in plugin execution
  */
 export type PluginHook = 'init' | 'beforeRender' | 'render' | 'afterRender';
-
-/**
- * Utility type to extract the return type of a specific hook
- */
-export type HookReturnType<T extends PluginHook> = T extends
-  | 'init'
-  | 'beforeRender'
-  ? HookResult
-  : T extends 'render' | 'afterRender'
-    ? RenderHookResult
-    : never;
 
 /**
  * Plugin registration record
@@ -163,14 +138,4 @@ export interface PluginRegistration {
   plugin: Plugin;
   options: PluginOptions;
   enabled: boolean;
-}
-
-/**
- * Plugin execution context with additional metadata
- */
-export interface PluginExecutionContext extends PluginContext {
-  /** The plugin being executed */
-  plugin: Plugin;
-  /** Current hook being executed */
-  hook: PluginHook;
 }

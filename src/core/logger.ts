@@ -1,16 +1,6 @@
 import chalk from 'chalk';
 import ora from 'ora';
 
-export enum ExitCode {
-  Success = 0,
-  GeneralError = 1,
-  InvalidArguments = 2,
-  ValidationError = 3,
-  NetworkError = 4,
-  FileSystemError = 5,
-  ConfigError = 6,
-}
-
 export class Logger {
   private spinner = ora({
     color: 'cyan',
@@ -31,14 +21,10 @@ export class Logger {
     this.spinner.warn(chalk.yellow(message));
   }
 
-  error(
-    message: string | Error,
-    code: ExitCode = ExitCode.GeneralError,
-  ): never {
-    this.spinner.fail();
-    const msg = message instanceof Error ? message.message : message;
-    console.error(chalk.red('✖'), msg);
-    process.exit(code);
+  /** Print an error. Exiting is up to the caller. */
+  error(message: string): void {
+    this.spinner.stop();
+    console.error(chalk.red('✖'), message);
   }
 
   step(message: string): void {
@@ -50,16 +36,12 @@ export class Logger {
     this.spinner.start(message);
   }
 
-  stop(success = true): void {
-    if (success) {
-      this.spinner.succeed();
-    } else {
-      this.spinner.fail();
-    }
+  stop(): void {
+    this.spinner.stop();
   }
 
   newline(count = 1): void {
-    console.log('\n'.repeat(count));
+    console.log('\n'.repeat(count - 1));
   }
 
   header(title: string): void {
@@ -97,13 +79,6 @@ export class Logger {
   }
   dim(message: string): void {
     console.log(chalk.dim(message));
-  }
-
-  debug(message: string): void {
-    if (process.env.DEBUG) {
-      this.spinner.stop();
-      console.log(chalk.gray('🔍'), chalk.dim(message));
-    }
   }
 }
 

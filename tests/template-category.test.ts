@@ -1,11 +1,7 @@
-import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createTemplatesCommand } from '../src/cli/commands/templates.js';
 import { templateRegistry } from '../src/templates/index.js';
 import type { TemplateMetadata } from '../src/templates/types.js';
-
-const mockExit = vi
-  .spyOn(process, 'exit')
-  .mockImplementation(() => undefined as never);
 
 // Mock logger
 vi.mock('../src/core/logger.js', () => ({
@@ -22,6 +18,7 @@ vi.mock('../src/core/logger.js', () => ({
 vi.mock('../src/templates/index.js', () => ({
   templateRegistry: {
     listMetadata: vi.fn(),
+    loadLocalTemplates: vi.fn(),
   },
 }));
 
@@ -70,15 +67,11 @@ describe('Template Category Filtering', () => {
     expect(logger.logger.header).toHaveBeenCalledWith('Templates (developer)');
   });
 
-  it('should handle invalid categories gracefully', async () => {
+  it('should reject invalid categories', async () => {
     const command = createTemplatesCommand();
-    await command.parseAsync(['node', 'test', '--category', 'invalid']);
-
-    const logger = await import('../src/core/logger.js');
-    expect(logger.logger.error).toHaveBeenCalledWith(
-      expect.stringContaining('Invalid category'),
-    );
-    expect(mockExit).toHaveBeenCalledWith(1);
+    await expect(
+      command.parseAsync(['node', 'test', '--category', 'invalid']),
+    ).rejects.toThrow('Invalid category');
   });
 
   it('should handle empty results gracefully', async () => {
@@ -90,9 +83,5 @@ describe('Template Category Filtering', () => {
     expect(logger.logger.info).toHaveBeenCalledWith(
       expect.stringContaining('No templates found'),
     );
-  });
-
-  afterAll(() => {
-    mockExit.mockRestore();
   });
 });

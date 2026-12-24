@@ -1,7 +1,8 @@
 import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { pluginRegistry } from '../src/plugins/registry.js';
 import { pluginRunner } from '../src/plugins/runner.js';
-import type { Plugin, NormalizedData } from '../src/plugins/types.js';
+import type { NormalizedData } from '../src/core/models.js';
+import type { Plugin } from '../src/plugins/types.js';
 
 // Minimally realistically mock that should satisfy most NormalizedData shapes
 const mockData: NormalizedData = {
@@ -29,11 +30,6 @@ const mockData: NormalizedData = {
     languages: [],
     topRepos: [],
     recentRepos: [],
-  },
-  languages: [],
-  contributions: {
-    total: 0,
-    calendar: {},
   },
 };
 
@@ -63,8 +59,9 @@ describe('Plugin Lifecycle', () => {
         order.push('render');
         return content;
       },
-      afterRender: async () => {
+      afterRender: async (content) => {
         order.push('afterRender');
+        return content;
       },
     };
 
@@ -185,6 +182,30 @@ describe('Plugin Lifecycle', () => {
     await pluginRegistry.initialize(config);
 
     expect(configSpy).toHaveBeenCalledWith(config.test);
+  });
+
+  test('a plugin that fails to start is disabled, others keep running', async () => {
+    const metadata = {
+      name: 'P',
+      description: 'd',
+      version: '1.0.0',
+      author: 'a',
+    };
+    pluginRegistry.register({
+      metadata: { ...metadata, id: 'bad' },
+      init: () => {
+        throw new Error('no');
+      },
+      render: (content) => content + ' bad',
+    });
+    pluginRegistry.register({
+      metadata: { ...metadata, id: 'good' },
+      render: (content) => content + ' good',
+    });
+    await pluginRegistry.initialize();
+
+    expect(pluginRegistry.isEnabled('bad')).toBe(false);
+    expect(await pluginRunner.runRender(mockData, 'x')).toBe('x good');
   });
 
   test('snapshot: complex plugin output', async () => {
