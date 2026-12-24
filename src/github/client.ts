@@ -1,59 +1,111 @@
 import { Octokit } from 'octokit';
+import { ExitCode, GhProfileError, errorMessage } from '../core/errors.js';
 import type {
-  GitHubUser,
-  GitHubRepo,
-  GitHubData,
   GitHubClientOptions,
+  GitHubData,
+  GitHubRepo,
+  GitHubUser,
 } from './types.js';
+
+export interface FetchOptions {
+  includePrivate?: boolean;
+}
 
 export class GitHubClient {
   private octokit: Octokit;
+  private hasToken: boolean;
 
   constructor(options: GitHubClientOptions = {}) {
+    this.hasToken = Boolean(options.token);
     this.octokit = new Octokit({
       auth: options.token,
+      // Octokit's default is to sleep until the limit resets, up to an hour.
+      throttle: {
+        onRateLimit: () => false,
+        onSecondaryRateLimit: () => false,
+      },
     });
   }
 
   async getUser(username: string): Promise<GitHubUser> {
-    const { data } = await this.octokit.rest.users.getByUsername({
-      username,
-    });
-
+    const { data } = await this.octokit.rest.users.getByUsername({ username });
     return data as GitHubUser;
   }
 
   async getRepos(username: string): Promise<GitHubRepo[]> {
-    const repos: GitHubRepo[] = [];
-    let page = 1;
-    const perPage = 100;
+    const repos = await this.octokit.paginate(
+      this.octokit.rest.repos.listForUser,
+      { username, per_page: 100, sort: 'updated', direction: 'desc' },
+    );
+    return repos as GitHubRepo[];
+  }
 
-    while (true) {
-      const { data } = await this.octokit.rest.repos.listForUser({
-        username,
-        per_page: perPage,
-        page,
-        sort: 'updated',
-        direction: 'desc',
-      });
-
-      if (data.length === 0) break;
-
-      repos.push(...(data as GitHubRepo[]));
-
-      if (data.length < perPage) break;
-      page++;
+  /** Public and private repositories owned by the token's user. */
+  private async getOwnRepos(username: string): Promise<GitHubRepo[]> {
+    if (!this.hasToken) {
+      throw new GhProfileError(
+        'Including private repositories requires a GitHub token.',
+        ExitCode.ValidationError,
+      );
     }
-
-    return repos;
+    const { data: viewer } = await this.octokit.rest.users.getAuthenticated();
+    if (viewer.login.toLowerCase() !== username.toLowerCase()) {
+      throw new GhProfileError(
+        `Cannot include private repositories: the token belongs to @${viewer.login}, not @${username}.`,
+        ExitCode.ValidationError,
+      );
+    }
+    const repos = await this.octokit.paginate(
+      this.octokit.rest.repos.listForAuthenticatedUser,
+      { affiliation: 'owner', per_page: 100, sort: 'updated' },
+    );
+    return repos as GitHubRepo[];
   }
 
-  async fetchAll(username: string): Promise<GitHubData> {
-    const [user, repos] = await Promise.all([
-      this.getUser(username),
-      this.getRepos(username),
-    ]);
-
-    return { user, repos };
+  async fetchAll(
+    username: string,
+    options: FetchOptions = {},
+  ): Promise<GitHubData> {
+    try {
+      const [user, repos] = await Promise.all([
+        this.getUser(username),
+        options.includePrivate
+          ? this.getOwnRepos(username)
+          : this.getRepos(username),
+      ]);
+      return { user, repos };
+    } catch (error) {
+      throw toFriendlyError(error, username);
+    }
   }
+}
+
+export function toFriendlyError(
+  error: unknown,
+  username: string,
+): GhProfileError {
+  if (error instanceof GhProfileError) return error;
+
+  const { status, response } = error as {
+    status?: number;
+    response?: { headers?: Record<string, string | undefined> };
+  };
+  const wrap = (message: string) =>
+    new GhProfileError(message, ExitCode.NetworkError, { cause: error });
+
+  if (status === 404) return wrap(`GitHub user "${username}" was not found.`);
+  if (status === 401) {
+    return wrap('GitHub rejected the token. It may be invalid or expired.');
+  }
+  const remaining = response?.headers?.['x-ratelimit-remaining'];
+  if (status === 429 || (status === 403 && remaining === '0')) {
+    const reset = Number(response?.headers?.['x-ratelimit-reset']);
+    const when = reset
+      ? ` It resets at ${new Date(reset * 1000).toLocaleTimeString()}.`
+      : '';
+    return wrap(
+      `GitHub API rate limit reached.${when} Use --token or GITHUB_TOKEN for a higher limit.`,
+    );
+  }
+  return wrap(`Could not fetch data from GitHub: ${errorMessage(error)}`);
 }
