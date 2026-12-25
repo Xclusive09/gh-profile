@@ -53,11 +53,11 @@ Someone who never opens a terminal can pick a template, enter a username, edit t
 
 **Done when** everything the CLI's flags can do, except local images and custom code, can be done in the browser.
 
-### Milestone 3: Getting it onto GitHub
+### Milestone 3: Getting it onto GitHub (done)
 
-- [ ] Copy to clipboard
-- [ ] Download as `README.md` (it is currently named after the user)
-- [ ] Short guide to creating the `username/username` repository, with a link that opens GitHub's new-repository page
+- [x] Copy to clipboard
+- [x] Download as `README.md`
+- [x] Short guide to creating the `username/username` repository, with a link that opens GitHub's new-repository page
 
 **Done when** a first-time user can get from the landing page to a live profile README without outside help.
 
@@ -75,4 +75,4 @@ Ideas for later: writing directly to the profile repository through GitHub sign-
 
 ## Help out
 
-Milestone 3 is next, and its tasks are a good place to start. Open an issue to say what you're picking up; see [CONTRIBUTING.md](CONTRIBUTING.md) for setup.
+Milestone 4 is next. New templates are also a good place to start. Open an issue to say what you're picking up; see [CONTRIBUTING.md](CONTRIBUTING.md) for setup.
