@@ -2,7 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Download } from 'lucide-react';
-import { downloadMarkdown } from '@/lib/core';
+import { downloadMarkdown } from '@/lib/api';
 
 interface DownloadButtonProps {
   markdown: string;

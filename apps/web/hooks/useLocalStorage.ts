@@ -36,11 +36,11 @@ export function useLocalStorage<T>(
 export function useEditorStorage() {
   const [selectedTemplate, setSelectedTemplate] = useLocalStorage(
     'gh-profile:template',
-    'showcase',
+    '',
   );
   const [enabledPlugins, setEnabledPlugins] = useLocalStorage<string[]>(
     'gh-profile:plugins',
-    ['stats', 'projects'],
+    [],
   );
   const [markdown, setMarkdown] = useLocalStorage('gh-profile:markdown', '');
 

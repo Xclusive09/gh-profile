@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import type { GenerateResponse } from '@/types';
-import { generateReadme } from '@/lib/core';
+import { generateReadme } from '@/lib/api';
 
 export function useGenerateReadme() {
   const [isLoading, setIsLoading] = useState(false);

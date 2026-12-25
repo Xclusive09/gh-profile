@@ -1,13 +1,15 @@
 'use client';
 
-import { PLUGINS } from '@/lib/core';
+import type { PluginOption } from '@/types';
 
 interface PluginTogglesProps {
+  plugins: PluginOption[];
   enabledPlugins: string[];
   onChange: (plugins: string[]) => void;
 }
 
 export function PluginToggles({
+  plugins,
   enabledPlugins,
   onChange,
 }: PluginTogglesProps) {
@@ -22,7 +24,7 @@ export function PluginToggles({
   return (
     <div className="space-y-3">
       <h3 className="text-sm font-semibold text-slate-300">Plugins</h3>
-      {PLUGINS.map((plugin) => (
+      {plugins.map((plugin) => (
         <label
           key={plugin.id}
           className="flex items-center space-x-3 cursor-pointer"
