@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
-import { DownloadButton } from '@/components/DownloadButton';
+import { ExportPanel } from '@/components/ExportPanel';
 import { MarkdownEditor } from '@/components/MarkdownEditor';
 import { ReadmePreview } from '@/components/ReadmePreview';
 import { ReplaceDialog } from '@/components/ReplaceDialog';
@@ -168,7 +168,10 @@ export function Editor({ templates, plugins }: EditorProps) {
 
             {store.markdown && (
               <div className="pt-6 border-t border-slate-700">
-                <DownloadButton markdown={store.markdown} username={username} />
+                <ExportPanel
+                  markdown={store.markdown}
+                  username={findFormError(username, []) ? null : username}
+                />
               </div>
             )}
           </div>
