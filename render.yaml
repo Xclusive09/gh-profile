@@ -1,0 +1,15 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: gh-profile
+    runtime: node
+    plan: free
+    buildCommand: pnpm install --frozen-lockfile && pnpm build:web
+    startCommand: pnpm --filter @gh-profile/web start
+    healthCheckPath: /site
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      # Render asks for this value when the Blueprint is created.
+      - key: GITHUB_TOKEN
+        sync: false

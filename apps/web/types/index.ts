@@ -1,19 +1,17 @@
-/**
- * Web UI type definitions
- */
-
-export interface Template {
+/** What the gallery shows. */
+export interface TemplateOption {
   id: string;
   name: string;
   description: string;
-  preview?: string;
-  features: string[];
+  /** The template rendered from sample data. */
+  preview: string;
 }
 
-export interface GenerateRequest {
-  username: string;
-  template: string;
-  plugins: string[];
+/** An on/off choice in the editor. */
+export interface ToggleOption {
+  id: string;
+  name: string;
+  description: string;
 }
 
 export interface GenerateResponse {
@@ -25,13 +23,4 @@ export interface GenerateResponse {
     generatedAt: string;
   };
   error?: string;
-}
-
-export interface EditorState {
-  selectedTemplate: string | null;
-  username: string;
-  enabledPlugins: string[];
-  markdown: string;
-  isLoading: boolean;
-  error: string | null;
 }

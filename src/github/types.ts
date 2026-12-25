@@ -43,6 +43,8 @@ export interface GitHubRepo {
 
 export interface GitHubClientOptions {
   token?: string;
+  /** API root. Defaults to https://api.github.com. */
+  apiUrl?: string;
 }
 
 export interface GitHubData {

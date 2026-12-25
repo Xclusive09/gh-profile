@@ -1,11 +1,14 @@
 /** Public library API, shared by the CLI and the web app. */
 export {
+  assertTemplate,
+  fetchProfile,
   generateReadme,
   renderReadme,
   isValidUsername,
   DEFAULT_TEMPLATE_ID,
 } from './core/generate.js';
 export type {
+  FetchProfileOptions,
   GenerateReadmeOptions,
   RenderOptions,
   RenderResult,

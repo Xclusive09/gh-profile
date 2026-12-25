@@ -29,11 +29,16 @@ export interface RenderOptions {
   display?: DisplayOptions;
 }
 
-export interface GenerateReadmeOptions extends RenderOptions {
+export interface FetchProfileOptions {
   token?: string;
+  /** GitHub API root, for GitHub Enterprise. */
+  apiUrl?: string;
   /** Include private repositories. Requires a token owned by `username`. */
   includePrivate?: boolean;
 }
+
+export interface GenerateReadmeOptions
+  extends RenderOptions, FetchProfileOptions {}
 
 export interface RenderResult {
   markdown: string;
@@ -108,22 +113,29 @@ export async function renderReadme(
   };
 }
 
-/** Fetch a GitHub profile and turn it into a README. */
-export async function generateReadme(
+/** Fetch the data `renderReadme` needs. */
+export async function fetchProfile(
   username: string,
-  options: GenerateReadmeOptions = {},
-): Promise<RenderResult> {
+  options: FetchProfileOptions = {},
+): Promise<GitHubData> {
   if (!isValidUsername(username)) {
     throw new GhProfileError(
       `Invalid GitHub username: "${username}"`,
       ExitCode.ValidationError,
     );
   }
-  assertTemplate(options.template ?? DEFAULT_TEMPLATE_ID);
-
-  const client = new GitHubClient({ token: options.token });
-  const raw = await client.fetchAll(username, {
-    includePrivate: options.includePrivate,
+  const client = new GitHubClient({
+    token: options.token,
+    apiUrl: options.apiUrl,
   });
-  return renderReadme(raw, options);
+  return client.fetchAll(username, { includePrivate: options.includePrivate });
+}
+
+/** Fetch a GitHub profile and turn it into a README. */
+export async function generateReadme(
+  username: string,
+  options: GenerateReadmeOptions = {},
+): Promise<RenderResult> {
+  assertTemplate(options.template ?? DEFAULT_TEMPLATE_ID);
+  return renderReadme(await fetchProfile(username, options), options);
 }

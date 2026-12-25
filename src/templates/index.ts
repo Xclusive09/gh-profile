@@ -4,9 +4,12 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { logger } from '../core/logger.js';
 import { errorMessage } from '../core/errors.js';
+import { founderTemplate } from './founder.js';
 import { minimalTemplate } from './minimal.js';
+import { portfolioTemplate } from './portfolio.js';
 import { showcaseTemplate } from './showcase.js';
 import { statsHeavyTemplate } from './stats-heavy.js';
+import { textOnlyTemplate } from './text-only.js';
 import {
   TEMPLATE_CATEGORIES,
   type Template,
@@ -25,6 +28,9 @@ export class TemplateRegistry {
     this.register(minimalTemplate);
     this.register(showcaseTemplate);
     this.register(statsHeavyTemplate);
+    this.register(portfolioTemplate);
+    this.register(founderTemplate);
+    this.register(textOnlyTemplate);
   }
 
   register(template: Template): void {

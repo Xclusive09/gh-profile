@@ -4,17 +4,19 @@ import { toFriendlyError } from '../src/github/client.js';
 
 describe('toFriendlyError', () => {
   it.each([
-    [{ status: 404 }, /"octocat" was not found/],
-    [{ status: 401 }, /rejected the token/],
+    [{ status: 404 }, /"octocat" was not found/, 404],
+    [{ status: 401 }, /rejected the token/, undefined],
     [
       { status: 403, response: { headers: { 'x-ratelimit-remaining': '0' } } },
       /rate limit/,
+      429,
     ],
-    [{ status: 429 }, /rate limit/],
-    [new Error('socket closed'), /Could not fetch.*socket closed/],
-  ])('explains %o', (error, message) => {
+    [{ status: 429 }, /rate limit/, 429],
+    [new Error('socket closed'), /Could not fetch.*socket closed/, undefined],
+  ])('explains %o', (error, message, status) => {
     const result = toFriendlyError(error, 'octocat');
     expect(result.message).toMatch(message);
     expect(result.code).toBe(ExitCode.NetworkError);
+    expect(result.status).toBe(status);
   });
 });

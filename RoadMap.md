@@ -26,47 +26,44 @@ Someone who never opens a terminal can pick a template, enter a username, edit t
 - **No accounts and no database.** Editor state stays in the browser.
 - **Built-in templates and plugins only.** The server never runs user-supplied code.
 
-### Already working
+### Milestone 1: One source of truth (done)
 
-- [x] Shared library API that is safe for concurrent requests
-- [x] `POST /api/generate` using live GitHub data
-- [x] Template gallery, plugin toggles, Markdown editor, preview, download
-
-### Milestone 1: One source of truth
-
-- [ ] Load the template and plugin lists from `gh-profile`; remove the copies in `apps/web/lib/core.ts`
-- [ ] Show a real preview of each template in the gallery, rendered from sample data
-- [ ] Sanitize HTML in the preview the way GitHub does (it currently renders raw HTML)
-- [ ] Return 404 for unknown users and 429 for rate limits (both are 502 today)
-- [ ] Tests for `/api/generate`
+- [x] Load the template and plugin lists from `gh-profile`
+- [x] Show a real preview of each template in the gallery, rendered from sample data
+- [x] Sanitize HTML in the preview the way GitHub does
+- [x] Return 404 for unknown users and 429 for rate limits
+- [x] Tests for `/api/generate`
 
 **Done when** adding a template to `src/templates` makes it appear in the web app with no other change.
 
-### Milestone 2: A complete editor
+### Milestone 2: A complete editor (done)
 
-- [ ] Accept a profile URL as well as a username
-- [ ] Tools input, and switches for languages, stats and social links
-- [ ] Ask before regenerating over manual edits
-- [ ] Clear loading, empty and error states
-- [ ] Usable on a phone
+- [x] Accept a profile URL as well as a username
+- [x] Tools input, and switches for languages, stats and social links
+- [x] Ask before regenerating over manual edits
+- [x] Clear loading, empty and error states
+- [x] Usable on a phone
+- [x] New templates: `portfolio` for designers, `founder`, and `text-only`
 
 **Done when** everything the CLI's flags can do, except local images and custom code, can be done in the browser.
 
-### Milestone 3: Getting it onto GitHub
+### Milestone 3: Getting it onto GitHub (done)
 
-- [ ] Copy to clipboard
-- [ ] Download as `README.md` (it is currently named after the user)
-- [ ] Short guide to creating the `username/username` repository, with a link that opens GitHub's new-repository page
+- [x] Copy to clipboard
+- [x] Download as `README.md`
+- [x] Short guide to creating the `username/username` repository, with a link that opens GitHub's new-repository page
 
 **Done when** a first-time user can get from the landing page to a live profile README without outside help.
 
 ### Milestone 4: Release
 
-- [ ] Cache GitHub responses and limit requests per visitor; all visitors share one token's 5,000 requests per hour
-- [ ] Keyboard and screen reader check against WCAG 2.1 AA
-- [ ] End-to-end test: gallery, generate, edit, download
+- [x] Cache GitHub responses and limit lookups per visitor
+- [x] Automated WCAG 2.1 AA checks and a keyboard-only test
+- [x] End-to-end tests in a real browser, against a fake GitHub API
+- [x] Deployment setup and [guide](docs/deploy.md)
+- [ ] Try it with a screen reader; automated checks can't judge that
 - [ ] Deploy, with a preview for each pull request
-- [ ] Publish the CLI to npm. The name `gh-profile` belongs to another package, so it needs a scoped name
+- [ ] Publish the CLI to npm. as `gh-profile-cli`; the name `gh-profile` belongs to another package
 
 ### Not in v2.0
 
@@ -74,4 +71,4 @@ Ideas for later: writing directly to the profile repository through GitHub sign-
 
 ## Help out
 
-Milestone 1 tasks are independent of each other and a good place to start. Open an issue to say what you're picking up; see [CONTRIBUTING.md](CONTRIBUTING.md) for setup.
+New templates are a good place to start: see `src/templates`. Open an issue to say what you're picking up; see [CONTRIBUTING.md](CONTRIBUTING.md) for setup.

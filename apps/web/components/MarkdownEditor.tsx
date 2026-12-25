@@ -1,30 +1,25 @@
 'use client';
 
-import type { ChangeEvent } from 'react';
-
 interface MarkdownEditorProps {
   value: string;
   onChange: (content: string) => void;
-  readOnly?: boolean;
+  readOnly: boolean;
 }
 
 export function MarkdownEditor({
   value,
   onChange,
-  readOnly = false,
+  readOnly,
 }: MarkdownEditorProps) {
-  const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
-    onChange(e.target.value);
-  };
-
   return (
     <textarea
+      aria-label="README Markdown"
       value={value}
-      onChange={handleChange}
+      onChange={(event) => onChange(event.target.value)}
       readOnly={readOnly}
-      className="w-full h-full p-4 rounded-lg bg-slate-900 border border-slate-700 text-slate-50 font-mono text-sm focus:outline-none focus:border-slate-500 resize-none"
-      placeholder="Your markdown content will appear here..."
-      spellCheck="false"
+      className="w-full h-full p-4 rounded-lg bg-slate-900 text-slate-50 placeholder-slate-400 font-mono text-base lg:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400 resize-none"
+      placeholder="Your README will appear here. You can edit it."
+      spellCheck={false}
     />
   );
 }

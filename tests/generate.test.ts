@@ -137,6 +137,27 @@ describe('renderReadme', () => {
     expect(markdown).not.toContain('javascript:');
   });
 
+  it('text-only uses no images', async () => {
+    const { markdown } = await renderReadme(mockData(), {
+      template: 'text-only',
+      tools: ['git'],
+    });
+    expect(markdown).not.toMatch(/<img|!\[/);
+    expect(markdown).toContain('git');
+  });
+
+  it.each(['portfolio', 'founder', 'text-only'])(
+    '%s: escapes repository descriptions',
+    async (template) => {
+      const data = mockData({
+        repos: [mockRepo('a', { description: '<img src=x> | *b*\nc' })],
+      });
+      const { markdown } = await renderReadme(data, { template });
+      expect(markdown).toContain('&lt;img src=x&gt;');
+      expect(markdown).not.toContain('<img src=x>');
+    },
+  );
+
   it('rejects an unknown template', async () => {
     await expect(
       renderReadme(mockData(), { template: 'nope' }),

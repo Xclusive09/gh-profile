@@ -1,5 +1,5 @@
 {
-  "name": "gh-profile",
+  "name": "gh-profile-cli",
   "version": "1.1.0",
   "description": "CLI tool to generate GitHub profile READMEs",
   "type": "module",
@@ -15,7 +15,8 @@
     "gh-profile": "./dist/cli/index.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/**/*.map"
   ],
   "engines": {
     "node": ">=20.10"
@@ -31,9 +32,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "test:e2e": "pnpm --filter @gh-profile/web test:e2e",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.test.json",
-    "prepack": "pnpm build"
+    "prepack": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && pnpm build"
   },
   "keywords": [
     "github",
@@ -44,6 +46,8 @@
   ],
   "author": "Abdulquddus ibrahim",
   "license": "MIT",
+  "homepage": "https://gh-profile.onrender.com",
+  "bugs": "https://github.com/Xclusive09/gh-profile/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Xclusive09/gh-profile.git"
