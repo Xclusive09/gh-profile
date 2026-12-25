@@ -50,11 +50,11 @@ export function findFormError(
 ): { field: 'username' | 'tools'; message: string } | null {
   const user = UsernameSchema.safeParse(username);
   if (!user.success) {
-    return { field: 'username', message: user.error.errors[0].message };
+    return { field: 'username', message: user.error.issues[0].message };
   }
   const list = ToolsSchema.safeParse(tools);
   if (!list.success) {
-    return { field: 'tools', message: list.error.errors[0].message };
+    return { field: 'tools', message: list.error.issues[0].message };
   }
   return null;
 }

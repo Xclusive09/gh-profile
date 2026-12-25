@@ -6,10 +6,14 @@ import {
   renderReadme,
 } from 'gh-profile';
 import { getProfile } from '@/lib/profiles';
+import { readText } from '@/lib/read-text';
 import { GenerateSchema } from '@/lib/validators';
 import type { GenerateResponse } from '@/types';
 
 export const runtime = 'nodejs';
+
+/** A full request from the editor is well under this. */
+const MAX_BODY_BYTES = 16 * 1024;
 
 function failure(error: string, status: number) {
   return NextResponse.json<GenerateResponse>(
@@ -39,10 +43,18 @@ function visitorOf(request: NextRequest): string {
 
 /** POST /api/generate: render a README with the same code the CLI uses. */
 export async function POST(request: NextRequest) {
-  const body = await request.json().catch(() => null);
+  const text = await readText(request, MAX_BODY_BYTES);
+  if (text === null) return failure('Request is too large', 413);
+
+  let body: unknown = null;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    // Left as null, which the schema rejects.
+  }
   const input = GenerateSchema.safeParse(body);
   if (!input.success) {
-    return failure(input.error.errors[0]?.message ?? 'Invalid request', 400);
+    return failure(input.error.issues[0]?.message ?? 'Invalid request', 400);
   }
 
   const { username, template, plugins, tools, display } = input.data;
