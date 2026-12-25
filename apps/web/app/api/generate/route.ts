@@ -43,7 +43,8 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     if (error instanceof GhProfileError) {
-      const status = error.code === ExitCode.ValidationError ? 400 : 502;
+      const status =
+        error.status ?? (error.code === ExitCode.ValidationError ? 400 : 502);
       return failure(error.message, status);
     }
     console.error('Generate error:', error);
