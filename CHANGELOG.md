@@ -31,6 +31,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - `--tools` and `--config` flags; `tools` and `pluginsPath` config options
 - `preview` accepts the same template, tools, plugin and config options as `generate`
+- `portfolio`, `founder` and `text-only` templates
+- `GITHUB_API_URL` for GitHub Enterprise, and a time limit on GitHub requests
 - `includePrivate`, for a token that belongs to the same user
 - Library API: `import { generateReadme } from 'gh-profile'`
 - Specific messages and exit codes for unknown users, bad tokens, rate limits and invalid configs

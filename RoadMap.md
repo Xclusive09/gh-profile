@@ -42,13 +42,14 @@ Someone who never opens a terminal can pick a template, enter a username, edit t
 
 **Done when** adding a template to `src/templates` makes it appear in the web app with no other change.
 
-### Milestone 2: A complete editor
+### Milestone 2: A complete editor (done)
 
-- [ ] Accept a profile URL as well as a username
-- [ ] Tools input, and switches for languages, stats and social links
-- [ ] Ask before regenerating over manual edits
-- [ ] Clear loading, empty and error states
-- [ ] Usable on a phone
+- [x] Accept a profile URL as well as a username
+- [x] Tools input, and switches for languages, stats and social links
+- [x] Ask before regenerating over manual edits
+- [x] Clear loading, empty and error states
+- [x] Usable on a phone
+- [x] New templates: `portfolio` for designers, `founder`, and `text-only`
 
 **Done when** everything the CLI's flags can do, except local images and custom code, can be done in the browser.
 
@@ -64,7 +65,7 @@ Someone who never opens a terminal can pick a template, enter a username, edit t
 
 - [ ] Cache GitHub responses and limit requests per visitor; all visitors share one token's 5,000 requests per hour
 - [ ] Keyboard and screen reader check against WCAG 2.1 AA
-- [ ] End-to-end test: gallery, generate, edit, download
+- [x] End-to-end tests in a real browser, against a fake GitHub API
 - [ ] Deploy, with a preview for each pull request
 - [ ] Publish the CLI to npm. The name `gh-profile` belongs to another package, so it needs a scoped name
 
@@ -74,4 +75,4 @@ Ideas for later: writing directly to the profile repository through GitHub sign-
 
 ## Help out
 
-Milestone 2 is next, and its tasks are a good place to start. Open an issue to say what you're picking up; see [CONTRIBUTING.md](CONTRIBUTING.md) for setup.
+Milestone 3 is next, and its tasks are a good place to start. Open an issue to say what you're picking up; see [CONTRIBUTING.md](CONTRIBUTING.md) for setup.
