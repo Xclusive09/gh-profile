@@ -84,6 +84,31 @@ describe('POST /api/generate', () => {
     expect(github).not.toHaveBeenCalled();
   });
 
+  it('stops reading a request that is too large', async () => {
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent++;
+        controller.enqueue(new Uint8Array(4096));
+      },
+    });
+    const response = await POST(
+      new NextRequest('http://localhost/api/generate', {
+        method: 'POST',
+        body,
+        duplex: 'half',
+      }),
+    );
+    expect(response.status).toBe(413);
+    expect(sent).toBeLessThan(10);
+    expect(github).not.toHaveBeenCalled();
+  });
+
+  it('accepts the largest valid request', async () => {
+    const tools = Array.from({ length: 30 }, () => '\u{1F600}'.repeat(20));
+    expect((await post({ ...valid, tools })).status).toBe(200);
+  });
+
   it.each([
     ['404 for an unknown user', 404, {}, 404, /not found/],
     ['429 for a rate limit', 429, {}, 429, /rate limit/],

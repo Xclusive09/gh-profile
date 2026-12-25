@@ -3,3 +3,7 @@ packages:
 
 onlyBuiltDependencies:
   - esbuild
+
+overrides:
+  # Next.js pins an older PostCSS that has known vulnerabilities.
+  next>postcss: ^8.5.23
