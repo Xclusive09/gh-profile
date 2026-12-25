@@ -32,7 +32,14 @@ const render = 'export default (data) => `# ${data.profile.name}`;';
 describe('TemplateRegistry', () => {
   it('starts with the built-in templates', () => {
     const ids = new TemplateRegistry().listMetadata().map((t) => t.id);
-    expect(ids).toEqual(['minimal', 'showcase', 'stats-heavy']);
+    expect(ids).toEqual([
+      'minimal',
+      'showcase',
+      'stats-heavy',
+      'portfolio',
+      'founder',
+      'text-only',
+    ]);
   });
 
   it('rejects duplicate ids', () => {
@@ -55,7 +62,7 @@ describe('TemplateRegistry', () => {
     const registry = new TemplateRegistry();
     await registry.loadLocalTemplates(dir);
 
-    expect(registry.listMetadata()).toHaveLength(4);
+    expect(registry.listMetadata()).toHaveLength(7);
     expect(registry.get('mine')?.metadata.source).toBe('local');
   });
 });

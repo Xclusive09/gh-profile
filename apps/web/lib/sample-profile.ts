@@ -5,6 +5,7 @@ const LOGIN = 'octocat';
 
 function repo(
   name: string,
+  description: string,
   language: string,
   stars: number,
   forks: number,
@@ -15,7 +16,7 @@ function repo(
     name,
     full_name: `${LOGIN}/${name}`,
     html_url: `https://github.com/${LOGIN}/${name}`,
-    description: null,
+    description,
     fork: false,
     created_at: `${year}-03-01T00:00:00Z`,
     updated_at: `${year}-06-01T00:00:00Z`,
@@ -56,9 +57,30 @@ export const sampleProfile: GitHubData = {
     updated_at: '2024-01-01T00:00:00Z',
   },
   repos: [
-    repo('Hello-World', 'TypeScript', 320, 48, 2011),
-    repo('Spoon-Knife', 'HTML', 210, 95, 2014),
-    repo('octocat.github.io', 'CSS', 84, 12, 2018),
-    repo('git-consortium', 'Go', 41, 6, 2022),
+    repo(
+      'Hello-World',
+      'My first repository on GitHub',
+      'TypeScript',
+      320,
+      48,
+      2011,
+    ),
+    repo(
+      'Spoon-Knife',
+      'Practice forking and pull requests',
+      'HTML',
+      210,
+      95,
+      2014,
+    ),
+    repo('octocat.github.io', 'My personal website', 'CSS', 84, 12, 2018),
+    repo(
+      'git-consortium',
+      'Notes and tools for working with Git',
+      'Go',
+      41,
+      6,
+      2022,
+    ),
   ],
 };

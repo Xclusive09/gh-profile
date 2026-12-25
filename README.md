@@ -29,17 +29,17 @@ gh-profile preview <username> -t showcase           # print, write nothing
 gh-profile templates                                # list templates
 ```
 
-| Flag                      | What it does                                              |
-| ------------------------- | --------------------------------------------------------- |
-| `-t, --template <name>`   | `minimal` (default), `showcase`, `stats-heavy`, or custom |
-| `--tools <list>`          | Tools and frameworks to show, comma-separated             |
-| `--token <token>`         | GitHub token. Defaults to the `GITHUB_TOKEN` variable     |
-| `-c, --config <path>`     | Config file. Defaults to `gh-profile.config.json`         |
-| `--enable-plugin <name>`  | Turn a plugin on. Repeatable                              |
-| `--disable-plugin <name>` | Turn a plugin off. Repeatable                             |
-| `-o, --output <path>`     | Output file (`generate` only)                             |
-| `-f, --force`             | Overwrite an existing file (`generate` only)              |
-| `-l, --local`             | Download images into `assets/` (`generate` only)          |
+| Flag                      | What it does                                                 |
+| ------------------------- | ------------------------------------------------------------ |
+| `-t, --template <name>`   | `minimal` (default), or any name from `gh-profile templates` |
+| `--tools <list>`          | Tools and frameworks to show, comma-separated                |
+| `--token <token>`         | GitHub token. Defaults to the `GITHUB_TOKEN` variable        |
+| `-c, --config <path>`     | Config file. Defaults to `gh-profile.config.json`            |
+| `--enable-plugin <name>`  | Turn a plugin on. Repeatable                                 |
+| `--disable-plugin <name>` | Turn a plugin off. Repeatable                                |
+| `-o, --output <path>`     | Output file (`generate` only)                                |
+| `-f, --force`             | Overwrite an existing file (`generate` only)                 |
+| `-l, --local`             | Download images into `assets/` (`generate` only)             |
 
 Without a token, GitHub allows 60 requests per hour.
 

@@ -15,6 +15,11 @@ export function escapeHtml(text: string): string {
     .trim();
 }
 
+/** Escape profile text for use in Markdown outside of HTML, on a single line. */
+export function escapeMarkdown(text: string): string {
+  return escapeHtml(text).replace(/[\\`*_[\]|#~]/g, '\\$&');
+}
+
 /** Add https:// to a bare domain. Returns null for anything but http(s). */
 export function websiteUrl(blog: string): string | null {
   const value = blog.trim();
