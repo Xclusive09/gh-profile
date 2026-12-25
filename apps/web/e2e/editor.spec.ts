@@ -34,6 +34,30 @@ test('from the gallery to a generated README', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('pins and excludes repositories', async ({ page }) => {
+  await openEditor(page);
+  await username(page).fill('ada');
+  await generate(page);
+  await expect(markdown(page)).toHaveValue(/ada\/project[^]*ada\/notes/);
+
+  const pinned = page.getByLabel('Pinned repositories');
+  await pinned.fill('ada/notes');
+  await generate(page);
+  await expect(page.getByText('Enter repository names only')).toBeVisible();
+  await expect(pinned).toBeFocused();
+
+  await pinned.fill('notes');
+  await generate(page);
+  await expect(markdown(page)).toHaveValue(/ada\/notes[^]*ada\/project/);
+
+  await page.getByLabel('Excluded repositories').fill('project');
+  await generate(page);
+  await expect(markdown(page)).not.toHaveValue(/ada\/project/);
+  await page.reload();
+  await expect(pinned).toHaveValue('notes');
+  await expect(page.getByLabel('Excluded repositories')).toHaveValue('project');
+});
+
 test('asks before replacing edits, and only then', async ({ page }) => {
   await openEditor(page);
   await username(page).fill('ada');

@@ -13,7 +13,12 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { useGenerateReadme } from '@/hooks/useGenerateReadme';
 import { useEditorStorage } from '@/hooks/useLocalStorage';
 import { cn } from '@/lib/utils';
-import { findFormError, parseTools, parseUsername } from '@/lib/validators';
+import {
+  findFormError,
+  isUsername,
+  parseList,
+  parseUsername,
+} from '@/lib/validators';
 import type { ToggleOption } from '@/types';
 
 const SECTIONS: ToggleOption[] = [
@@ -55,7 +60,9 @@ export function Editor({ templates, plugins }: EditorProps) {
   const template =
     templates.find((t) => t.id === store.selectedTemplate) ?? templates[0];
   const username = parseUsername(store.profile);
-  const tools = parseTools(store.tools);
+  const tools = parseList(store.tools);
+  const pinnedRepos = parseList(store.pinnedRepos);
+  const excludeRepos = parseList(store.excludeRepos);
   const isEdited =
     store.markdown.trim() !== '' && store.markdown !== store.generated;
 
@@ -67,6 +74,8 @@ export function Editor({ templates, plugins }: EditorProps) {
       template: template.id,
       plugins: store.plugins,
       tools,
+      pinnedRepos,
+      excludeRepos,
       display: {
         languages: shown('languages'),
         stats: shown('stats'),
@@ -86,7 +95,12 @@ export function Editor({ templates, plugins }: EditorProps) {
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (isLoading) return;
-    const problem = findFormError(username, tools);
+    const problem = findFormError({
+      username,
+      tools,
+      pinnedRepos,
+      excludeRepos,
+    });
     setFormError(problem);
     if (problem) document.getElementById(problem.field)?.focus();
     else if (isEdited) setIsConfirming(true);
@@ -136,6 +150,32 @@ export function Editor({ templates, plugins }: EditorProps) {
                   formError?.field === 'tools' ? formError.message : undefined
                 }
               />
+              <TextField
+                id="pinnedRepos"
+                label="Pinned repositories"
+                hint="Optional, shown first in this order"
+                placeholder="my-best-work, my-library"
+                value={store.pinnedRepos}
+                onChange={store.setPinnedRepos}
+                error={
+                  formError?.field === 'pinnedRepos'
+                    ? formError.message
+                    : undefined
+                }
+              />
+              <TextField
+                id="excludeRepos"
+                label="Excluded repositories"
+                hint="Optional, left out of the README and its totals"
+                placeholder="old-project"
+                value={store.excludeRepos}
+                onChange={store.setExcludeRepos}
+                error={
+                  formError?.field === 'excludeRepos'
+                    ? formError.message
+                    : undefined
+                }
+              />
               <ToggleList
                 title="Show"
                 options={SECTIONS}
@@ -170,7 +210,7 @@ export function Editor({ templates, plugins }: EditorProps) {
               <div className="pt-6 border-t border-slate-700">
                 <ExportPanel
                   markdown={store.markdown}
-                  username={findFormError(username, []) ? null : username}
+                  username={isUsername(username) ? username : null}
                 />
               </div>
             )}

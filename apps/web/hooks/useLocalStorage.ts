@@ -41,6 +41,14 @@ export function useEditorStorage() {
   );
   const [profile, setProfile] = useLocalStorage('gh-profile:profile', '');
   const [tools, setTools] = useLocalStorage('gh-profile:tools', '');
+  const [pinnedRepos, setPinnedRepos] = useLocalStorage(
+    'gh-profile:pinned-repos',
+    '',
+  );
+  const [excludeRepos, setExcludeRepos] = useLocalStorage(
+    'gh-profile:exclude-repos',
+    '',
+  );
   const [plugins, setPlugins] = useLocalStorage<string[]>(
     'gh-profile:plugins',
     [],
@@ -60,6 +68,10 @@ export function useEditorStorage() {
     setProfile,
     tools,
     setTools,
+    pinnedRepos,
+    setPinnedRepos,
+    excludeRepos,
+    setExcludeRepos,
     plugins,
     setPlugins,
     hidden,

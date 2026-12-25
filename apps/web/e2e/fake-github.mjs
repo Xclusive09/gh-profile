@@ -20,7 +20,7 @@ function user(login) {
     location: 'Lagos',
     email: null,
     twitter_username: null,
-    public_repos: 1,
+    public_repos: 2,
     public_gists: 0,
     followers: 3,
     following: 4,
@@ -29,12 +29,12 @@ function user(login) {
   };
 }
 
-function repo(login) {
+function repo(login, name, id, stars) {
   return {
-    id: 1,
-    name: 'project',
-    full_name: `${login}/project`,
-    html_url: `https://github.com/${login}/project`,
+    id,
+    name,
+    full_name: `${login}/${name}`,
+    html_url: `https://github.com/${login}/${name}`,
     description: 'A project',
     language: 'TypeScript',
     fork: false,
@@ -42,8 +42,8 @@ function repo(login) {
     topics: [],
     homepage: null,
     size: 1,
-    stargazers_count: 7,
-    watchers_count: 7,
+    stargazers_count: stars,
+    watchers_count: stars,
     forks_count: 2,
     open_issues_count: 0,
     default_branch: 'main',
@@ -70,5 +70,10 @@ createServer((request, response) => {
   if (login === 'limited') {
     return reply(403, { message: 'x' }, { 'x-ratelimit-remaining': '0' });
   }
-  return reply(200, repos ? [repo(login)] : user(login));
+  return reply(
+    200,
+    repos
+      ? [repo(login, 'project', 1, 7), repo(login, 'notes', 2, 3)]
+      : user(login),
+  );
 }).listen(Number(process.argv[2]), '127.0.0.1');
