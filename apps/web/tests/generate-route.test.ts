@@ -48,7 +48,18 @@ describe('POST /api/generate', () => {
     expect(body.markdown).not.toContain('## GitHub Stats');
   });
 
+  it('applies tools and display options', async () => {
+    const { body } = await post({
+      ...valid,
+      tools: ['Next.js'],
+      display: { stats: false, languages: false },
+    });
+    expect(body.markdown).toContain('icons?i=nextjs"');
+    expect(body.markdown).not.toContain('Metrics & Languages');
+  });
+
   it.each([
+    ['too many tools', { ...valid, tools: Array(31).fill('git') }],
     ['malformed JSON', '{bad'],
     ['a missing username', { template: 'minimal' }],
     ['an invalid username', { ...valid, username: 'a/b' }],

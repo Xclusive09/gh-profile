@@ -33,23 +33,40 @@ export function useLocalStorage<T>(
   return [storedValue, setValue];
 }
 
+/** Editor state that survives a reload. It never leaves the browser. */
 export function useEditorStorage() {
   const [selectedTemplate, setSelectedTemplate] = useLocalStorage(
     'gh-profile:template',
     '',
   );
-  const [enabledPlugins, setEnabledPlugins] = useLocalStorage<string[]>(
+  const [profile, setProfile] = useLocalStorage('gh-profile:profile', '');
+  const [tools, setTools] = useLocalStorage('gh-profile:tools', '');
+  const [plugins, setPlugins] = useLocalStorage<string[]>(
     'gh-profile:plugins',
     [],
   );
+  const [hidden, setHidden] = useLocalStorage<string[]>(
+    'gh-profile:hidden',
+    [],
+  );
   const [markdown, setMarkdown] = useLocalStorage('gh-profile:markdown', '');
+  // The last generated text; the README was edited if it differs from this.
+  const [generated, setGenerated] = useLocalStorage('gh-profile:generated', '');
 
   return {
     selectedTemplate,
     setSelectedTemplate,
-    enabledPlugins,
-    setEnabledPlugins,
+    profile,
+    setProfile,
+    tools,
+    setTools,
+    plugins,
+    setPlugins,
+    hidden,
+    setHidden,
     markdown,
     setMarkdown,
+    generated,
+    setGenerated,
   };
 }

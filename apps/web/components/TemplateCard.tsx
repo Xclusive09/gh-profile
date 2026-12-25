@@ -29,10 +29,11 @@ export function TemplateCard({ template, onSelect }: TemplateCardProps) {
 
       <Button
         onClick={() => onSelect(template.id)}
+        aria-label={`Use the ${template.name} template`}
         className="w-full"
         variant="default"
       >
-        <Zap className="w-4 h-4 mr-2" />
+        <Zap className="w-4 h-4 mr-2" aria-hidden="true" />
         Use this template
       </Button>
     </div>

@@ -1,7 +1,3 @@
-/**
- * Web UI type definitions
- */
-
 /** What the gallery shows. */
 export interface TemplateOption {
   id: string;
@@ -11,17 +7,11 @@ export interface TemplateOption {
   preview: string;
 }
 
-/** What the plugin switches show. */
-export interface PluginOption {
+/** An on/off choice in the editor. */
+export interface ToggleOption {
   id: string;
   name: string;
   description: string;
-}
-
-export interface GenerateRequest {
-  username: string;
-  template: string;
-  plugins: string[];
 }
 
 export interface GenerateResponse {

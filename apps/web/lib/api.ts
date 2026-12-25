@@ -1,4 +1,5 @@
-import type { GenerateRequest, GenerateResponse } from '@/types';
+import type { GenerateRequest } from '@/lib/validators';
+import type { GenerateResponse } from '@/types';
 
 /**
  * Call the /api/generate endpoint to generate a README
@@ -14,12 +15,12 @@ export async function generateReadme(
     body: JSON.stringify(request),
   });
 
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.error || 'Failed to generate README');
+  // An error from in front of the app, such as a proxy, may not be JSON.
+  const body: GenerateResponse | null = await response.json().catch(() => null);
+  if (!response.ok || !body?.success) {
+    throw new Error(body?.error ?? 'Something went wrong. Please try again.');
   }
-
-  return response.json();
+  return body;
 }
 
 /**

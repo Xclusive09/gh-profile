@@ -1,39 +1,27 @@
 'use client';
 
-import { useState, useCallback } from 'react';
-import type { GenerateResponse } from '@/types';
+import { useCallback, useState } from 'react';
 import { generateReadme } from '@/lib/api';
+import type { GenerateRequest } from '@/lib/validators';
 
+/** Generates a README, tracking progress and the last error. */
 export function useGenerateReadme() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const generate = useCallback(
-    async (
-      username: string,
-      template: string,
-      plugins: string[],
-    ): Promise<GenerateResponse | null> => {
+    async (request: GenerateRequest): Promise<string | null> => {
       setIsLoading(true);
       setError(null);
-
       try {
-        const response = await generateReadme({
-          username,
-          template,
-          plugins,
-        });
-
-        if (!response.success) {
-          setError(response.error || 'Failed to generate README');
-          return null;
-        }
-
-        return response;
+        return (await generateReadme(request)).markdown;
       } catch (err) {
-        const message =
-          err instanceof Error ? err.message : 'Failed to generate README';
-        setError(message);
+        // fetch rejects with a TypeError when the server can't be reached.
+        setError(
+          err instanceof Error && !(err instanceof TypeError)
+            ? err.message
+            : 'Could not reach the server. Check your connection and try again.',
+        );
         return null;
       } finally {
         setIsLoading(false);

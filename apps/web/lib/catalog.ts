@@ -3,7 +3,7 @@
  * Server only: gh-profile uses Node built-ins.
  */
 import { listPlugins, listTemplates, renderReadme } from 'gh-profile';
-import type { PluginOption, TemplateOption } from '@/types';
+import type { TemplateOption, ToggleOption } from '@/types';
 import { sampleProfile } from './sample-profile';
 
 export function getTemplateOptions(): Promise<TemplateOption[]> {
@@ -18,7 +18,7 @@ export function getTemplateOptions(): Promise<TemplateOption[]> {
   );
 }
 
-export function getPluginOptions(): PluginOption[] {
+export function getPluginOptions(): ToggleOption[] {
   return listPlugins().map(({ id, name, description }) => ({
     id,
     name,

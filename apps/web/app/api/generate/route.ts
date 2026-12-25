@@ -25,12 +25,15 @@ export async function POST(request: NextRequest) {
     return failure(input.error.errors[0]?.message ?? 'Invalid request', 400);
   }
 
-  const { username, template, plugins } = input.data;
+  const { username, template, plugins, tools, display } = input.data;
   try {
     const result = await generateReadme(username, {
       template,
       plugins: Object.fromEntries(plugins.map((id) => [id, true])),
+      tools,
+      display,
       token: process.env.GITHUB_TOKEN,
+      apiUrl: process.env.GITHUB_API_URL,
     });
     return NextResponse.json<GenerateResponse>({
       success: true,
