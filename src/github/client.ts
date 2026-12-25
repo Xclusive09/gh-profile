@@ -7,6 +7,8 @@ import type {
   GitHubUser,
 } from './types.js';
 
+const TIMEOUT_MS = 20_000;
+
 export interface FetchOptions {
   includePrivate?: boolean;
 }
@@ -19,6 +21,12 @@ export class GitHubClient {
     this.hasToken = Boolean(options.token);
     this.octokit = new Octokit({
       auth: options.token,
+      ...(options.apiUrl && { baseUrl: options.apiUrl }),
+      request: {
+        retries: 1,
+        fetch: (url: string, init?: RequestInit) =>
+          fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) }),
+      },
       // Octokit's default is to sleep until the limit resets, up to an hour.
       throttle: {
         onRateLimit: () => false,

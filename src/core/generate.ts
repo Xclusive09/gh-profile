@@ -31,6 +31,8 @@ export interface RenderOptions {
 
 export interface GenerateReadmeOptions extends RenderOptions {
   token?: string;
+  /** GitHub API root, for GitHub Enterprise. */
+  apiUrl?: string;
   /** Include private repositories. Requires a token owned by `username`. */
   includePrivate?: boolean;
 }
@@ -121,7 +123,10 @@ export async function generateReadme(
   }
   assertTemplate(options.template ?? DEFAULT_TEMPLATE_ID);
 
-  const client = new GitHubClient({ token: options.token });
+  const client = new GitHubClient({
+    token: options.token,
+    apiUrl: options.apiUrl,
+  });
   const raw = await client.fetchAll(username, {
     includePrivate: options.includePrivate,
   });
