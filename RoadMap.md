@@ -32,13 +32,13 @@ Someone who never opens a terminal can pick a template, enter a username, edit t
 - [x] `POST /api/generate` using live GitHub data
 - [x] Template gallery, plugin toggles, Markdown editor, preview, download
 
-### Milestone 1: One source of truth
+### Milestone 1: One source of truth (done)
 
-- [ ] Load the template and plugin lists from `gh-profile`; remove the copies in `apps/web/lib/core.ts`
-- [ ] Show a real preview of each template in the gallery, rendered from sample data
-- [ ] Sanitize HTML in the preview the way GitHub does (it currently renders raw HTML)
-- [ ] Return 404 for unknown users and 429 for rate limits (both are 502 today)
-- [ ] Tests for `/api/generate`
+- [x] Load the template and plugin lists from `gh-profile`
+- [x] Show a real preview of each template in the gallery, rendered from sample data
+- [x] Sanitize HTML in the preview the way GitHub does
+- [x] Return 404 for unknown users and 429 for rate limits
+- [x] Tests for `/api/generate`
 
 **Done when** adding a template to `src/templates` makes it appear in the web app with no other change.
 
@@ -74,4 +74,4 @@ Ideas for later: writing directly to the profile repository through GitHub sign-
 
 ## Help out
 
-Milestone 1 tasks are independent of each other and a good place to start. Open an issue to say what you're picking up; see [CONTRIBUTING.md](CONTRIBUTING.md) for setup.
+Milestone 2 is next, and its tasks are a good place to start. Open an issue to say what you're picking up; see [CONTRIBUTING.md](CONTRIBUTING.md) for setup.
