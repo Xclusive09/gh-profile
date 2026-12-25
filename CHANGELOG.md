@@ -34,7 +34,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `portfolio`, `founder` and `text-only` templates
 - `GITHUB_API_URL` for GitHub Enterprise, and a time limit on GitHub requests
 - `includePrivate`, for a token that belongs to the same user
-- Library API: `import { generateReadme } from 'gh-profile'`
+- Available on npm as `gh-profile-cli`
+- Library API: `import { generateReadme } from 'gh-profile-cli'`
 - Specific messages and exit codes for unknown users, bad tokens, rate limits and invalid configs
 - `--local` downloads the README's images into `assets/`
 - **Resilience-First Architecture**: Implemented **Hybrid Rendering** across all templates. All dynamic image sections (Stats, Languages, Performance) now include Markdown text/table fallbacks to ensure profile readability during external service outages.

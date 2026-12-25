@@ -63,7 +63,7 @@ Someone who never opens a terminal can pick a template, enter a username, edit t
 - [x] Deployment setup and [guide](docs/deploy.md)
 - [ ] Try it with a screen reader; automated checks can't judge that
 - [ ] Deploy, with a preview for each pull request
-- [ ] Publish the CLI to npm. The name `gh-profile` belongs to another package, so it needs a scoped name
+- [ ] Publish the CLI to npm. as `gh-profile-cli`; the name `gh-profile` belongs to another package
 
 ### Not in v2.0
 
