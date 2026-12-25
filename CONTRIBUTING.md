@@ -52,6 +52,7 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build:web
+pnpm test:e2e   # needs Google Chrome and the build above
 ```
 
 Add tests for new behavior.

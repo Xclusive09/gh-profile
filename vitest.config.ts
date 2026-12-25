@@ -10,5 +10,7 @@ export default defineConfig({
     alias: { 'gh-profile': path('./src/index.ts'), '@': path('./apps/web') },
   },
   esbuild: { jsx: 'automatic' },
-  test: { exclude: ['**/node_modules/**', '**/.next/**', '**/dist/**'] },
+  test: {
+    exclude: ['**/e2e/**', '**/node_modules/**', '**/.next/**', '**/dist/**'],
+  },
 });

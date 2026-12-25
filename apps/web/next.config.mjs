@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: 'standalone',
   // The root ESLint config covers this app.
   eslint: { ignoreDuringBuilds: true },
   outputFileTracingRoot: join(dirname(fileURLToPath(import.meta.url)), '../..'),

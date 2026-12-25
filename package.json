@@ -31,6 +31,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "test:e2e": "pnpm --filter @gh-profile/web test:e2e",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.test.json",
     "prepack": "pnpm build"
