@@ -24,13 +24,17 @@ function failure(error: string, status: number) {
 }
 
 /**
- * The client's address. Next.js fills this header in when there is no proxy,
- * and hosts such as Vercel overwrite what the client sent. Behind any other
- * proxy, make sure it does the same, or visitors can dodge the limit.
+ * The client's address. Next.js fills in X-Forwarded-For when there is no
+ * proxy, and Vercel overwrites what the client sent. Render only appends to
+ * it, so there use the header set by Cloudflare, which fronts Render. Behind
+ * any other proxy, make sure it replaces X-Forwarded-For, or visitors can
+ * dodge the limit.
  */
 function visitorOf(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for');
-  return forwarded?.split(',')[0].trim() || 'unknown';
+  const address = process.env.RENDER
+    ? request.headers.get('cf-connecting-ip')
+    : request.headers.get('x-forwarded-for')?.split(',')[0];
+  return address?.trim() || 'unknown';
 }
 
 /** POST /api/generate: render a README with the same code the CLI uses. */

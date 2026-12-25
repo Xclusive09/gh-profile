@@ -21,13 +21,20 @@ beforeEach(async () => {
     vi.fn(async (url: string) => github(String(url))),
   );
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
-async function post(body: unknown, visitor = '10.0.0.1') {
+async function post(
+  body: unknown,
+  visitor = '10.0.0.1',
+  headers: Record<string, string> = {},
+) {
   const response = await POST(
     new NextRequest('http://localhost/api/generate', {
       method: 'POST',
-      headers: { 'x-forwarded-for': visitor },
+      headers: { 'x-forwarded-for': visitor, ...headers },
       body: typeof body === 'string' ? body : JSON.stringify(body),
     }),
   );
@@ -126,5 +133,18 @@ describe('POST /api/generate', () => {
     expect(blocked.body.error).toMatch(/try again in a few minutes/);
     expect((await lookUp(0)).status).toBe(200);
     expect((await lookUp(20, '10.0.0.2')).status).toBe(200);
+  });
+
+  it('ignores a made-up X-Forwarded-For on Render', async () => {
+    vi.stubEnv('RENDER', 'true');
+    const lookUp = (n: number, address: string) =>
+      post({ ...valid, username: `user-${n}` }, `10.0.0.${n}`, {
+        'cf-connecting-ip': address,
+      });
+    for (let n = 0; n < 20; n++) {
+      expect((await lookUp(n, '192.0.2.1')).status).toBe(200);
+    }
+    expect((await lookUp(20, '192.0.2.1')).status).toBe(429);
+    expect((await lookUp(20, '192.0.2.2')).status).toBe(200);
   });
 });

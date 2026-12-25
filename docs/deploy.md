@@ -6,6 +6,14 @@
 2. Add a `GITHUB_TOKEN` environment variable for Production and Preview. A fine-grained token with read-only access to public repositories is enough. Don't give it access to private repositories.
 3. Deploy. Vercel then builds a preview for every pull request.
 
+## Render
+
+1. In the Render dashboard, choose **New > Blueprint** and pick the repository and branch. The settings come from `render.yaml`.
+2. Enter a `GITHUB_TOKEN` when asked. The same advice applies as for Vercel.
+3. Apply the Blueprint. Render deploys again after every push to that branch.
+
+On the free plan the app goes to sleep after 15 minutes without visitors. The next visit takes about a minute to load, and the cache starts empty.
+
 ## Anywhere else
 
 ```bash
