@@ -10,9 +10,7 @@ test.beforeEach(async ({ page, baseURL }) => {
 
 async function openEditor(page: Page, template = 'Founder') {
   await page.goto('/');
-  await page
-    .getByRole('button', { name: `Use the ${template} template` })
-    .click();
+  await page.getByRole('button', { name: `Use ${template}` }).click();
   await expect(page.getByText(`Template: ${template}`)).toBeVisible();
 }
 

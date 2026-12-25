@@ -44,7 +44,13 @@ interface ReadmePreviewProps {
  */
 export function ReadmePreview({ markdown }: ReadmePreviewProps) {
   return (
-    <div className="h-full p-4 overflow-auto">
+    <div
+      // Focusable, so it can be scrolled with the keyboard.
+      tabIndex={0}
+      role="group"
+      aria-label="Rendered README"
+      className="h-full p-4 overflow-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400"
+    >
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw, rehypeSanitize]}
