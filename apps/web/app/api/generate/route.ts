@@ -58,6 +58,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { username, template, plugins, tools, display } = input.data;
+  const { pinnedRepos, excludeRepos } = input.data;
   try {
     assertTemplate(template);
     const profile = await getProfile(username, visitorOf(request));
@@ -66,6 +67,8 @@ export async function POST(request: NextRequest) {
       plugins: Object.fromEntries(plugins.map((id) => [id, true])),
       tools,
       display,
+      pinnedRepos,
+      excludeRepos,
     });
     return NextResponse.json<GenerateResponse>({
       success: true,

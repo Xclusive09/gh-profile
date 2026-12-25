@@ -70,7 +70,38 @@ describe('POST /api/generate', () => {
     expect(body.markdown).not.toContain('Metrics & Languages');
   });
 
+  it('pins and excludes repositories', async () => {
+    const template = 'showcase';
+    const before = (await post({ ...valid, template })).body.markdown;
+    expect(before).toContain('Hello-World');
+    expect(before.indexOf('Hello-World')).toBeLessThan(
+      before.indexOf('Spoon-Knife'),
+    );
+
+    const pinned = await post({
+      ...valid,
+      template,
+      pinnedRepos: ['spoon-knife'],
+    });
+    expect(pinned.body.markdown.indexOf('Spoon-Knife')).toBeLessThan(
+      pinned.body.markdown.indexOf('Hello-World'),
+    );
+
+    const excluded = await post({
+      ...valid,
+      template,
+      excludeRepos: ['hello-world'],
+    });
+    expect(excluded.body.markdown).not.toContain('Hello-World');
+    expect(excluded.body.markdown).toContain('Spoon-Knife');
+  });
+
   it.each([
+    [
+      'too many pinned repositories',
+      { ...valid, pinnedRepos: Array(21).fill('a') },
+    ],
+    ['an invalid excluded repository', { ...valid, excludeRepos: ['a/b'] }],
     ['too many tools', { ...valid, tools: Array(31).fill('git') }],
     ['malformed JSON', '{bad'],
     ['a missing username', { template: 'minimal' }],
@@ -106,7 +137,11 @@ describe('POST /api/generate', () => {
 
   it('accepts the largest valid request', async () => {
     const tools = Array.from({ length: 30 }, () => '\u{1F600}'.repeat(20));
-    expect((await post({ ...valid, tools })).status).toBe(200);
+    const name = 'a'.repeat(100);
+    const pinnedRepos = Array(20).fill(name);
+    const excludeRepos = Array(50).fill(name);
+    const body = { ...valid, tools, pinnedRepos, excludeRepos };
+    expect((await post(body)).status).toBe(200);
   });
 
   it.each([
