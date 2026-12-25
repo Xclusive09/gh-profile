@@ -5,7 +5,7 @@ Generate a GitHub profile README from your public activity.
 [![CI](https://github.com/Xclusive09/gh-profile/actions/workflows/ci.yml/badge.svg)](https://github.com/Xclusive09/gh-profile/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-gh-profile reads your repositories, languages and stats from the GitHub API and writes a Markdown file you can drop into your profile repository. A [web UI](RoadMap.md) is in development.
+gh-profile reads your repositories, languages and stats from the GitHub API and writes a Markdown file you can drop into your profile repository. There is also a [web app](docs/deploy.md) you can run yourself.
 
 ## Install
 

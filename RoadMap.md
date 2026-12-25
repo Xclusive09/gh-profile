@@ -26,12 +26,6 @@ Someone who never opens a terminal can pick a template, enter a username, edit t
 - **No accounts and no database.** Editor state stays in the browser.
 - **Built-in templates and plugins only.** The server never runs user-supplied code.
 
-### Already working
-
-- [x] Shared library API that is safe for concurrent requests
-- [x] `POST /api/generate` using live GitHub data
-- [x] Template gallery, plugin toggles, Markdown editor, preview, download
-
 ### Milestone 1: One source of truth (done)
 
 - [x] Load the template and plugin lists from `gh-profile`
@@ -63,9 +57,11 @@ Someone who never opens a terminal can pick a template, enter a username, edit t
 
 ### Milestone 4: Release
 
-- [ ] Cache GitHub responses and limit requests per visitor; all visitors share one token's 5,000 requests per hour
-- [ ] Keyboard and screen reader check against WCAG 2.1 AA
+- [x] Cache GitHub responses and limit lookups per visitor
+- [x] Automated WCAG 2.1 AA checks and a keyboard-only test
 - [x] End-to-end tests in a real browser, against a fake GitHub API
+- [x] Deployment setup and [guide](docs/deploy.md)
+- [ ] Try it with a screen reader; automated checks can't judge that
 - [ ] Deploy, with a preview for each pull request
 - [ ] Publish the CLI to npm. The name `gh-profile` belongs to another package, so it needs a scoped name
 
@@ -75,4 +71,4 @@ Ideas for later: writing directly to the profile repository through GitHub sign-
 
 ## Help out
 
-Milestone 4 is next. New templates are also a good place to start. Open an issue to say what you're picking up; see [CONTRIBUTING.md](CONTRIBUTING.md) for setup.
+New templates are a good place to start: see `src/templates`. Open an issue to say what you're picking up; see [CONTRIBUTING.md](CONTRIBUTING.md) for setup.
