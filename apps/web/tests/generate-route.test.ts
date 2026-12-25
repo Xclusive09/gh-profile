@@ -1,11 +1,15 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { POST } from '@/app/api/generate/route';
 import { sampleProfile } from '@/lib/sample-profile';
 
 const github = vi.fn<(url: string) => Response>();
 
-beforeEach(() => {
+let POST: typeof import('@/app/api/generate/route').POST;
+
+beforeEach(async () => {
+  // A fresh module graph, so the cache and the limits start empty.
+  vi.resetModules();
+  ({ POST } = await import('@/app/api/generate/route'));
   github.mockClear();
   github.mockImplementation((url) =>
     Response.json(
@@ -19,10 +23,11 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-async function post(body: unknown) {
+async function post(body: unknown, visitor = '10.0.0.1') {
   const response = await POST(
     new NextRequest('http://localhost/api/generate', {
       method: 'POST',
+      headers: { 'x-forwarded-for': visitor },
       body: typeof body === 'string' ? body : JSON.stringify(body),
     }),
   );
@@ -90,5 +95,36 @@ describe('POST /api/generate', () => {
     const result = await post(valid);
     expect(result.status).toBe(status);
     expect(result.body.error).toMatch(message);
+  });
+
+  it('looks a profile up once for repeated and simultaneous requests', async () => {
+    await Promise.all([post(valid), post({ ...valid, username: 'OctoCat' })]);
+    await post({ ...valid, template: 'showcase' });
+    expect(github).toHaveBeenCalledTimes(2); // the user and their repositories
+  });
+
+  it('does not cache failures', async () => {
+    github.mockImplementation(() =>
+      Response.json({ message: 'x' }, { status: 404 }),
+    );
+    expect((await post(valid)).status).toBe(404);
+    github.mockImplementation((url) =>
+      Response.json(
+        url.includes('/repos') ? sampleProfile.repos : sampleProfile.user,
+      ),
+    );
+    expect((await post(valid)).status).toBe(200);
+  });
+
+  it('limits lookups per visitor, not cached results', async () => {
+    const lookUp = (n: number, visitor?: string) =>
+      post({ ...valid, username: `user-${n}` }, visitor);
+    for (let n = 0; n < 20; n++) expect((await lookUp(n)).status).toBe(200);
+
+    const blocked = await lookUp(20);
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error).toMatch(/try again in a few minutes/);
+    expect((await lookUp(0)).status).toBe(200);
+    expect((await lookUp(20, '10.0.0.2')).status).toBe(200);
   });
 });

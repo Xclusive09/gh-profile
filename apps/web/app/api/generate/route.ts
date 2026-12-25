@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ExitCode, generateReadme, GhProfileError } from 'gh-profile';
+import {
+  assertTemplate,
+  ExitCode,
+  GhProfileError,
+  renderReadme,
+} from 'gh-profile';
+import { getProfile } from '@/lib/profiles';
 import { GenerateSchema } from '@/lib/validators';
 import type { GenerateResponse } from '@/types';
 
@@ -17,6 +23,16 @@ function failure(error: string, status: number) {
   );
 }
 
+/**
+ * The client's address. Next.js fills this header in when there is no proxy,
+ * and hosts such as Vercel overwrite what the client sent. Behind any other
+ * proxy, make sure it does the same, or visitors can dodge the limit.
+ */
+function visitorOf(request: NextRequest): string {
+  const forwarded = request.headers.get('x-forwarded-for');
+  return forwarded?.split(',')[0].trim() || 'unknown';
+}
+
 /** POST /api/generate: render a README with the same code the CLI uses. */
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
@@ -27,13 +43,13 @@ export async function POST(request: NextRequest) {
 
   const { username, template, plugins, tools, display } = input.data;
   try {
-    const result = await generateReadme(username, {
+    assertTemplate(template);
+    const profile = await getProfile(username, visitorOf(request));
+    const result = await renderReadme(profile, {
       template,
       plugins: Object.fromEntries(plugins.map((id) => [id, true])),
       tools,
       display,
-      token: process.env.GITHUB_TOKEN,
-      apiUrl: process.env.GITHUB_API_URL,
     });
     return NextResponse.json<GenerateResponse>({
       success: true,
