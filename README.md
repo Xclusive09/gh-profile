@@ -33,6 +33,18 @@ gh-profile preview <username> -t showcase           # print, write nothing
 gh-profile templates                                # list templates
 ```
 
+Built-in templates:
+
+| Name          | What it shows                                                             |
+| ------------- | ------------------------------------------------------------------------- |
+| `minimal`     | Clean, elegant, and professional – focused on simplicity                  |
+| `showcase`    | High-impact, premium showcase for professional developers                 |
+| `stats-heavy` | A comprehensive, data-driven dashboard for the analytical developer       |
+| `portfolio`   | Your photo, your links and a grid of selected work                        |
+| `founder`     | What you are building, the traction it has, and how to reach you          |
+| `maintainer`  | The open source projects you maintain, with their stars, forks and topics |
+| `text-only`   | Plain Markdown with no images, so nothing can fail to load                |
+
 | Flag                      | What it does                                                 |
 | ------------------------- | ------------------------------------------------------------ |
 | `-t, --template <name>`   | `minimal` (default), or any name from `gh-profile templates` |

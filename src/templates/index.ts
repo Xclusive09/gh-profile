@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { logger } from '../core/logger.js';
 import { errorMessage } from '../core/errors.js';
 import { founderTemplate } from './founder.js';
+import { maintainerTemplate } from './maintainer.js';
 import { minimalTemplate } from './minimal.js';
 import { portfolioTemplate } from './portfolio.js';
 import { showcaseTemplate } from './showcase.js';
@@ -30,6 +31,7 @@ export class TemplateRegistry {
     this.register(statsHeavyTemplate);
     this.register(portfolioTemplate);
     this.register(founderTemplate);
+    this.register(maintainerTemplate);
     this.register(textOnlyTemplate);
   }
 

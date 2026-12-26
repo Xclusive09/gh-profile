@@ -38,6 +38,7 @@ describe('TemplateRegistry', () => {
       'stats-heavy',
       'portfolio',
       'founder',
+      'maintainer',
       'text-only',
     ]);
   });
@@ -62,7 +63,7 @@ describe('TemplateRegistry', () => {
     const registry = new TemplateRegistry();
     await registry.loadLocalTemplates(dir);
 
-    expect(registry.listMetadata()).toHaveLength(7);
+    expect(registry.listMetadata()).toHaveLength(8);
     expect(registry.get('mine')?.metadata.source).toBe('local');
   });
 });

@@ -146,7 +146,7 @@ describe('renderReadme', () => {
     expect(markdown).toContain('git');
   });
 
-  it.each(['portfolio', 'founder', 'text-only'])(
+  it.each(['portfolio', 'founder', 'maintainer', 'text-only'])(
     '%s: escapes repository descriptions',
     async (template) => {
       const data = mockData({
@@ -157,6 +157,40 @@ describe('renderReadme', () => {
       expect(markdown).not.toContain('<img src=x>');
     },
   );
+
+  describe('maintainer', () => {
+    const data = mockData({
+      repos: [
+        mockRepo('lib', {
+          stargazers_count: 120,
+          forks_count: 1,
+          topics: ['react', 'a11y'],
+          homepage: 'lib.dev',
+        }),
+      ],
+    });
+
+    it('puts projects first, with stars, forks and topics', async () => {
+      const { markdown } = await renderReadme(data, { template: 'maintainer' });
+      expect(markdown).toContain('### [lib](https://github.com/testuser/lib)');
+      expect(markdown).toContain(
+        '⭐ 120 stars · 1 fork · TypeScript · [Website](<https://lib.dev/>)',
+      );
+      expect(markdown).toContain('[\\#react](https://github.com/topics/react)');
+      expect(markdown.indexOf('## Projects')).toBeLessThan(
+        markdown.indexOf('## In Total'),
+      );
+    });
+
+    it('hides stars, forks and languages when they are turned off', async () => {
+      const { markdown } = await renderReadme(data, {
+        template: 'maintainer',
+        display: { stats: false, languages: false, social: false },
+      });
+      expect(markdown).toContain('/topics/react');
+      expect(markdown).not.toMatch(/star|fork|TypeScript|testuser\.dev/);
+    });
+  });
 
   it('rejects an unknown template', async () => {
     await expect(
