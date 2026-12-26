@@ -1,4 +1,4 @@
-import { websiteUrl } from '../templates/helpers.js';
+import { escapeMarkdown, websiteUrl } from '../templates/helpers.js';
 import type { Plugin } from './types.js';
 import type { NormalizedData } from '../core/models.js';
 
@@ -16,19 +16,22 @@ export const socialsPlugin: Plugin = {
 
     const links: string[] = [];
 
-    if (profile.location) links.push(`🌍 ${profile.location}`);
-    if (profile.company) links.push(`💼 ${profile.company}`);
+    if (profile.location) links.push(`🌍 ${escapeMarkdown(profile.location)}`);
+    if (profile.company) links.push(`💼 ${escapeMarkdown(profile.company)}`);
     const url = profile.blog && websiteUrl(profile.blog);
     if (profile.blog && url) {
-      links.push(`🌐 [${profile.blog.replace(/^https?:\/\//, '')}](${url})`);
+      const label = escapeMarkdown(profile.blog.replace(/^https?:\/\//, ''));
+      links.push(`🌐 [${label}](${url})`);
     }
     if (profile.twitter) {
       links.push(
-        `🐦 [@${profile.twitter}](https://twitter.com/${profile.twitter})`,
+        `🐦 [@${escapeMarkdown(profile.twitter)}](https://twitter.com/${profile.twitter})`,
       );
     }
     if (profile.email) {
-      links.push(`✉️ [${profile.email}](mailto:${profile.email})`);
+      links.push(
+        `✉️ [${escapeMarkdown(profile.email)}](mailto:${profile.email})`,
+      );
     }
 
     if (!links.length) {

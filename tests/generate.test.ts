@@ -30,6 +30,38 @@ describe('renderReadme', () => {
     expect(markdown).not.toContain('<script>');
   });
 
+  it('escapes HTML and Markdown in projects and socials plugins while keeping URLs intact', async () => {
+    const data = mockData({
+      user: mockUser({
+        location: '<b>Lagos',
+        company: '**Acme** & _Co_',
+        blog: 'https://example.com/[docs]/?a=1&b=2',
+      }),
+      repos: [
+        mockRepo('demo', {
+          description:
+            'A <details> *helper* with [links](https://x.test)\nline2',
+          stargazers_count: 10,
+        }),
+      ],
+    });
+    const { markdown } = await renderReadme(data, {
+      plugins: { projects: true, socials: true },
+    });
+
+    expect(markdown).toContain(
+      '> A &lt;details&gt; \\*helper\\* with \\[links\\](https://x.test) line2',
+    );
+    expect(markdown).not.toContain('<details>');
+    expect(markdown).toContain('### [demo](https://github.com/testuser/demo)');
+    expect(markdown).toContain('🌍 &lt;b&gt;Lagos');
+    expect(markdown).not.toContain('<b>Lagos');
+    expect(markdown).toContain('💼 \\*\\*Acme\\*\\* &amp; \\_Co\\_');
+    expect(markdown).toContain(
+      '🌐 [example.com/\\[docs\\]/?a=1&amp;b=2](https://example.com/[docs]/?a=1&b=2)',
+    );
+  });
+
   it.each(templates)('%s: display options hide sections', async (template) => {
     const { markdown } = await renderReadme(mockData(), {
       template,

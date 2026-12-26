@@ -1,3 +1,4 @@
+import { escapeMarkdown } from '../templates/helpers.js';
 import type { Plugin } from './types.js';
 import type { NormalizedData } from '../core/models.js';
 
@@ -20,16 +21,16 @@ export const projectsPlugin: Plugin = {
     let projectsSection = '\n## Featured Projects\n\n';
 
     stats.topRepos.slice(0, 6).forEach((repo) => {
-      projectsSection += `### [${repo.name}](${repo.url})\n`;
+      projectsSection += `### [${escapeMarkdown(repo.name)}](${repo.url})\n`;
 
       if (repo.description) {
-        projectsSection += `> ${repo.description.trim()}\n\n`;
+        projectsSection += `> ${escapeMarkdown(repo.description)}\n\n`;
       }
 
       const stats = [
         repo.stars > 0 ? `⭐ ${repo.stars}` : '',
         repo.forks > 0 ? `🍴 ${repo.forks}` : '',
-        repo.language ? `💻 ${repo.language}` : '',
+        repo.language ? `💻 ${escapeMarkdown(repo.language)}` : '',
       ].filter(Boolean);
 
       if (stats.length) {
