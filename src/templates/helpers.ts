@@ -1,4 +1,4 @@
-import type { NormalizedData, Repository } from '../core/models.js';
+import type { NormalizedData, Profile, Repository } from '../core/models.js';
 import { languageIcons } from '../core/sanitize.js';
 
 const STATS_API = 'https://github-readme-stats-one.vercel.app/api';
@@ -29,6 +29,59 @@ export function websiteUrl(blog: string): string | null {
   } catch {
     return null;
   }
+}
+
+const PROVIDER_NAMES: Record<string, string> = {
+  bluesky: 'Bluesky',
+  facebook: 'Facebook',
+  hometown: 'Hometown',
+  instagram: 'Instagram',
+  linkedin: 'LinkedIn',
+  mastodon: 'Mastodon',
+  npm: 'npm',
+  reddit: 'Reddit',
+  twitch: 'Twitch',
+  twitter: 'Twitter',
+  youtube: 'YouTube',
+};
+
+export interface SocialLink {
+  /** The provider's name, or the host name for a site GitHub does not know. */
+  label: string;
+  url: string;
+  logo: string;
+}
+
+/** Social accounts to link to, without the website and Twitter links templates already have. */
+export function socialLinks(profile: Profile): SocialLink[] {
+  const seen = new Set<string>();
+  const website = profile.blog && websiteUrl(profile.blog);
+  if (website) seen.add(website);
+
+  return (profile.socialAccounts ?? []).flatMap(({ provider, url }) => {
+    const href = websiteUrl(url);
+    if (!href || seen.has(href) || isOwnTwitter(href, profile.twitter)) {
+      return [];
+    }
+    seen.add(href);
+    const name = Object.hasOwn(PROVIDER_NAMES, provider)
+      ? PROVIDER_NAMES[provider]
+      : undefined;
+    return {
+      label: name ?? new URL(href).hostname.replace(/^www\./, ''),
+      url: href,
+      logo: name ? provider : 'link',
+    };
+  });
+}
+
+function isOwnTwitter(href: string, handle: string | null): boolean {
+  if (!handle) return false;
+  const { hostname, pathname } = new URL(href);
+  return (
+    /^(www\.|mobile\.)?(twitter|x)\.com$/.test(hostname) &&
+    pathname.split('/')[1].toLowerCase() === handle.toLowerCase()
+  );
 }
 
 interface BadgeOptions {

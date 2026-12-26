@@ -137,6 +137,63 @@ describe('renderReadme', () => {
     expect(markdown).not.toContain('javascript:');
   });
 
+  describe('social accounts', () => {
+    const socialAccounts = [
+      { provider: 'twitter', url: 'https://x.com/TestUser' },
+      { provider: 'linkedin', url: 'https://www.linkedin.com/in/testuser' },
+      { provider: 'generic', url: 'https://www.example.org/a_(b)?x=1&y=2' },
+      { provider: 'generic', url: 'https://testuser.dev' },
+      { provider: 'generic', url: 'javascript:alert(1)' },
+    ];
+    const withLinks = ['showcase', 'portfolio', 'founder', 'text-only'];
+
+    it.each(withLinks)('%s: links to them once', async (template) => {
+      const { markdown } = await renderReadme(mockData({ socialAccounts }), {
+        template,
+      });
+      expect(markdown.match(/linkedin\.com\/in\/testuser/g)).toHaveLength(1);
+      expect(markdown).toContain('LinkedIn');
+      expect(markdown).toContain('example.org/a_(b)?x=1&');
+      expect(markdown.match(/https:\/\/testuser\.dev/g)).toHaveLength(1);
+      expect(markdown).toContain('https://twitter.com/testuser');
+      expect(markdown).not.toContain('x.com/TestUser');
+      expect(markdown).not.toContain('javascript:');
+    });
+
+    it.each(withLinks)(
+      '%s: hides them with the social links',
+      async (template) => {
+        const { markdown } = await renderReadme(mockData({ socialAccounts }), {
+          template,
+          display: { social: false },
+        });
+        expect(markdown).not.toMatch(/linkedin\.com|example\.org/);
+      },
+    );
+
+    it('shows them in the socials plugin', async () => {
+      const { markdown } = await renderReadme(mockData({ socialAccounts }), {
+        template: 'minimal',
+        plugins: { socials: true },
+      });
+      expect(markdown).toContain(
+        '[LinkedIn](<https://www.linkedin.com/in/testuser>)',
+      );
+      expect(markdown).not.toContain('x.com/TestUser');
+    });
+
+    it('keeps a Twitter account that the profile field does not have', async () => {
+      const { markdown } = await renderReadme(
+        mockData({
+          user: mockUser({ twitter_username: null }),
+          socialAccounts,
+        }),
+        { template: 'text-only' },
+      );
+      expect(markdown).toContain('[Twitter](<https://x.com/TestUser>)');
+    });
+  });
+
   it('text-only uses no images', async () => {
     const { markdown } = await renderReadme(mockData(), {
       template: 'text-only',

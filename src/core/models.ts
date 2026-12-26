@@ -1,3 +1,9 @@
+export interface SocialAccount {
+  /** Such as `linkedin`, or `generic` for a site GitHub does not know. */
+  provider: string;
+  url: string;
+}
+
 export interface Profile {
   username: string;
   name: string;
@@ -9,6 +15,8 @@ export interface Profile {
   blog: string | null;
   twitter: string | null;
   email: string | null;
+  /** Accounts listed on the GitHub profile. May include the Twitter one. */
+  socialAccounts?: SocialAccount[];
   followers: number;
   following: number;
   publicRepos: number;

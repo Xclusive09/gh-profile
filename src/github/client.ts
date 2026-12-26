@@ -4,6 +4,7 @@ import type {
   GitHubClientOptions,
   GitHubData,
   GitHubRepo,
+  GitHubSocialAccount,
   GitHubUser,
 } from './types.js';
 
@@ -50,6 +51,21 @@ export class GitHubClient {
     return repos as GitHubRepo[];
   }
 
+  /** Empty when the request fails: a README without these links is still useful. */
+  private async getSocialAccounts(
+    username: string,
+  ): Promise<GitHubSocialAccount[]> {
+    try {
+      const { data } = await this.octokit.rest.users.listSocialAccountsForUser({
+        username,
+        request: { retries: 0 },
+      });
+      return data;
+    } catch {
+      return [];
+    }
+  }
+
   /** Public and private repositories owned by the token's user. */
   private async getOwnRepos(username: string): Promise<GitHubRepo[]> {
     if (!this.hasToken) {
@@ -77,13 +93,16 @@ export class GitHubClient {
     options: FetchOptions = {},
   ): Promise<GitHubData> {
     try {
-      const [user, repos] = await Promise.all([
-        this.getUser(username),
+      const userRequest = this.getUser(username);
+      const [user, repos, socialAccounts] = await Promise.all([
+        userRequest,
         options.includePrivate
           ? this.getOwnRepos(username)
           : this.getRepos(username),
+        // Not for an unknown user, to save a request.
+        userRequest.then(() => this.getSocialAccounts(username)),
       ]);
-      return { user, repos };
+      return { user, repos, socialAccounts };
     } catch (error) {
       throw toFriendlyError(error, username);
     }

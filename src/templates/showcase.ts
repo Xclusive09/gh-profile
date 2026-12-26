@@ -8,6 +8,7 @@ import {
   languagesCard,
   locationBadge,
   repoCard,
+  socialLinks,
   statsCard,
   toolIcons,
   websiteUrl,
@@ -44,6 +45,10 @@ function socialBadges({ profile }: NormalizedData): string[] {
     badges.push(
       `<a href="https://twitter.com/${encodeURIComponent(profile.twitter)}">${image}</a>`,
     );
+  }
+  for (const { url, label, logo } of socialLinks(profile)) {
+    const image = badge({ label, color: COLOR, logo, alt: label });
+    badges.push(`<a href="${escapeHtml(url)}">${image}</a>`);
   }
   return badges;
 }

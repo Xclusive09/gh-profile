@@ -62,13 +62,14 @@ createServer((request, response) => {
     });
     response.end(JSON.stringify(body));
   };
-  const [, login, repos] =
-    /^\/users\/([^/?]+)(\/repos)?/.exec(request.url) ?? [];
+  const [, login, list] =
+    /^\/users\/([^/?]+)\/?(repos|social_accounts)?/.exec(request.url) ?? [];
 
   if (!login) return reply(200, {});
   if (login === 'missing') return reply(404, { message: 'Not Found' });
   if (login === 'limited') {
     return reply(403, { message: 'x' }, { 'x-ratelimit-remaining': '0' });
   }
-  return reply(200, repos ? [repo(login)] : user(login));
+  if (list === 'social_accounts') return reply(200, []);
+  return reply(200, list ? [repo(login)] : user(login));
 }).listen(Number(process.argv[2]), '127.0.0.1');

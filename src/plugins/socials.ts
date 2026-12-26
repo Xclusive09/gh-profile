@@ -1,4 +1,8 @@
-import { websiteUrl } from '../templates/helpers.js';
+import {
+  escapeMarkdown,
+  socialLinks,
+  websiteUrl,
+} from '../templates/helpers.js';
 import type { Plugin } from './types.js';
 import type { NormalizedData } from '../core/models.js';
 
@@ -26,6 +30,9 @@ export const socialsPlugin: Plugin = {
       links.push(
         `🐦 [@${profile.twitter}](https://twitter.com/${profile.twitter})`,
       );
+    }
+    for (const { url, label } of socialLinks(profile)) {
+      links.push(`🔗 [${escapeMarkdown(label)}](<${url}>)`);
     }
     if (profile.email) {
       links.push(`✉️ [${profile.email}](mailto:${profile.email})`);

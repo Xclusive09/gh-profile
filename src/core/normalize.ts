@@ -70,7 +70,10 @@ export function normalize(
   options: NormalizeOptions = {},
 ): NormalizedData {
   const excluded = new Set(options.excludeRepos?.map((n) => n.toLowerCase()));
-  const profile = normalizeUser(data.user);
+  const profile = {
+    ...normalizeUser(data.user),
+    socialAccounts: data.socialAccounts ?? [],
+  };
   const repos = normalizeRepos(data.repos).filter(
     (repo) => !excluded.has(repo.name.toLowerCase()),
   );
