@@ -50,7 +50,7 @@ gh-profile preview <username> -t my-template
 
 ## Data
 
-- `profile`: `username`, `name`, `bio`, `location`, `company`, `blog`, `twitter`, `email`, `followers`, `following`, `publicRepos`, `createdAt`, `avatarUrl`, `profileUrl`
+- `profile`: `username`, `name`, `bio`, `location`, `company`, `blog`, `twitter`, `email`, `followers`, `following`, `publicRepos`, `createdAt`, `avatarUrl`, `profileUrl`, `socialAccounts` (each with `provider` and `url`)
 - `repos`: every repository, with `name`, `url`, `description`, `language`, `stars`, `forks`, `topics`, `isFork`, `isArchived`, `createdAt`, `pushedAt` and more
 - `stats`: `totalStars`, `totalForks`, `totalRepos`, `languages`, `topRepos` (pinned first, then most starred), `recentRepos`
 - `tools`: icon ids from `--tools` or the config; may be missing

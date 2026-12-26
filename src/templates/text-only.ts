@@ -1,5 +1,10 @@
 import type { NormalizedData, Repository } from '../core/models.js';
-import { escapeMarkdown, joinSections, websiteUrl } from './helpers.js';
+import {
+  escapeMarkdown,
+  joinSections,
+  socialLinks,
+  websiteUrl,
+} from './helpers.js';
 import type { Template } from './types.js';
 
 function contact({ profile }: NormalizedData): string[] {
@@ -11,6 +16,9 @@ function contact({ profile }: NormalizedData): string[] {
     items.push(
       `[Twitter](https://twitter.com/${encodeURIComponent(profile.twitter)})`,
     );
+  }
+  for (const { url, label } of socialLinks(profile)) {
+    items.push(`[${escapeMarkdown(label)}](<${url}>)`);
   }
   if (profile.email) items.push(`[Email](<mailto:${profile.email}>)`);
   return items;

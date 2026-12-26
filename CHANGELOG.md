@@ -32,6 +32,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `--tools` and `--config` flags; `tools` and `pluginsPath` config options
 - `preview` accepts the same template, tools, plugin and config options as `generate`
 - `portfolio`, `founder` and `text-only` templates
+- Social accounts from the GitHub profile, such as LinkedIn and Mastodon, in the templates with links and in the `socials` plugin
 - `GITHUB_API_URL` for GitHub Enterprise, and a time limit on GitHub requests
 - `includePrivate`, for a token that belongs to the same user
 - Available on npm as `gh-profile-cli`

@@ -5,6 +5,7 @@ import {
   escapeMarkdown,
   footer,
   joinSections,
+  socialLinks,
   toolIcons,
   websiteUrl,
 } from './helpers.js';
@@ -27,6 +28,9 @@ function contactBadges({ profile }: NormalizedData): string[] {
         'Twitter',
         'twitter',
       ),
+    ...socialLinks(profile).map(({ url, label, logo }) =>
+      linkBadge(url, label, logo),
+    ),
     profile.email && linkBadge(`mailto:${profile.email}`, 'Email', 'gmail'),
   ].filter((item): item is string => Boolean(item));
 }

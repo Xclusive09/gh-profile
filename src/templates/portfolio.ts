@@ -3,6 +3,7 @@ import {
   escapeHtml,
   footer,
   joinSections,
+  socialLinks,
   toolIcons,
   websiteUrl,
 } from './helpers.js';
@@ -16,6 +17,9 @@ function links({ profile }: NormalizedData): string[] {
     items.push(
       `<a href="https://twitter.com/${encodeURIComponent(profile.twitter)}">Twitter</a>`,
     );
+  }
+  for (const { url, label } of socialLinks(profile)) {
+    items.push(`<a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`);
   }
   if (profile.email) {
     items.push(`<a href="mailto:${escapeHtml(profile.email)}">Email</a>`);

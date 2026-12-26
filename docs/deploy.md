@@ -26,7 +26,7 @@ If the app is behind a proxy, the proxy must replace the `X-Forwarded-For` heade
 
 ## Limits
 
-- GitHub allows 5,000 requests per hour with a token and 60 without. Looking up a profile takes 2 requests, plus 1 for every further 100 repositories.
+- GitHub allows 5,000 requests per hour with a token and 60 without. Looking up a profile takes 3 requests, plus 1 for every further 100 repositories.
 - Profiles are cached for 10 minutes, so changes on GitHub can take that long to show up.
 - Each visitor can look up 20 new profiles every 10 minutes.
 

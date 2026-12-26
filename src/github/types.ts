@@ -41,6 +41,12 @@ export interface GitHubRepo {
   archived: boolean;
 }
 
+export interface GitHubSocialAccount {
+  /** Such as `linkedin`, or `generic` for a site GitHub does not know. */
+  provider: string;
+  url: string;
+}
+
 export interface GitHubClientOptions {
   token?: string;
   /** API root. Defaults to https://api.github.com. */
@@ -50,4 +56,5 @@ export interface GitHubClientOptions {
 export interface GitHubData {
   user: GitHubUser;
   repos: GitHubRepo[];
+  socialAccounts?: GitHubSocialAccount[];
 }

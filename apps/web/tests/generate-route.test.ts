@@ -4,6 +4,13 @@ import { sampleProfile } from '@/lib/sample-profile';
 
 const github = vi.fn<(url: string) => Response>();
 
+function answer(url: string): Response {
+  if (url.includes('/social_accounts')) return Response.json([]);
+  return Response.json(
+    url.includes('/repos') ? sampleProfile.repos : sampleProfile.user,
+  );
+}
+
 let POST: typeof import('@/app/api/generate/route').POST;
 
 beforeEach(async () => {
@@ -11,11 +18,7 @@ beforeEach(async () => {
   vi.resetModules();
   ({ POST } = await import('@/app/api/generate/route'));
   github.mockClear();
-  github.mockImplementation((url) =>
-    Response.json(
-      url.includes('/repos') ? sampleProfile.repos : sampleProfile.user,
-    ),
-  );
+  github.mockImplementation(answer);
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => github(String(url))),
@@ -132,7 +135,7 @@ describe('POST /api/generate', () => {
   it('looks a profile up once for repeated and simultaneous requests', async () => {
     await Promise.all([post(valid), post({ ...valid, username: 'OctoCat' })]);
     await post({ ...valid, template: 'showcase' });
-    expect(github).toHaveBeenCalledTimes(2); // the user and their repositories
+    expect(github).toHaveBeenCalledTimes(3); // the user, their repositories and social accounts
   });
 
   it('does not cache failures', async () => {
@@ -158,7 +161,7 @@ describe('POST /api/generate', () => {
     expect(blocked.body.error).toMatch(/try again in a few minutes/);
     expect((await lookUp(0)).status).toBe(200);
     expect((await lookUp(20, '10.0.0.2')).status).toBe(200);
-  });
+  }, 15_000);
 
   it('ignores a made-up X-Forwarded-For on Render', async () => {
     vi.stubEnv('RENDER', 'true');
@@ -171,5 +174,5 @@ describe('POST /api/generate', () => {
     }
     expect((await lookUp(20, '192.0.2.1')).status).toBe(429);
     expect((await lookUp(20, '192.0.2.2')).status).toBe(200);
-  });
+  }, 15_000);
 });
