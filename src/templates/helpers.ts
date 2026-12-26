@@ -15,16 +15,9 @@ export function escapeHtml(text: string): string {
     .trim();
 }
 
-/** Escape profile text for use in Markdown, on a single line. */
+/** Escape profile text for use in Markdown outside of HTML, on a single line. */
 export function escapeMarkdown(text: string): string {
-  return text
-    .replace(/\\/g, '\\\\')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/([*_`~[\]|])/g, '\\$1')
-    .replace(/\s*[\r\n]+\s*/g, ' ')
-    .trim();
+  return escapeHtml(text).replace(/[\\`*_[\]|#~]/g, '\\$&');
 }
 
 /** Add https:// to a bare domain. Returns null for anything but http(s). */

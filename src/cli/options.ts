@@ -50,6 +50,7 @@ export function mergeOptions(
   return {
     template: flags.template ?? config.template,
     token: flags.token || process.env.GITHUB_TOKEN,
+    apiUrl: process.env.GITHUB_API_URL,
     tools: flags.tools !== undefined ? parseList(flags.tools) : config.tools,
     includePrivate: config.github.includePrivate,
     excludeRepos: config.github.excludeRepos,

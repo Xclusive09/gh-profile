@@ -7,6 +7,8 @@ import type {
   GitHubUser,
 } from './types.js';
 
+const TIMEOUT_MS = 20_000;
+
 export interface FetchOptions {
   includePrivate?: boolean;
 }
@@ -19,11 +21,19 @@ export class GitHubClient {
     this.hasToken = Boolean(options.token);
     this.octokit = new Octokit({
       auth: options.token,
+      ...(options.apiUrl && { baseUrl: options.apiUrl }),
+      request: {
+        retries: 1,
+        fetch: (url: string, init?: RequestInit) =>
+          fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) }),
+      },
       // Octokit's default is to sleep until the limit resets, up to an hour.
       throttle: {
         onRateLimit: () => false,
         onSecondaryRateLimit: () => false,
       },
+      // The default list, plus 429 so rate limits fail right away.
+      retry: { doNotRetry: [400, 401, 403, 404, 410, 422, 429, 451] },
     });
   }
 
@@ -90,10 +100,14 @@ export function toFriendlyError(
     status?: number;
     response?: { headers?: Record<string, string | undefined> };
   };
-  const wrap = (message: string) =>
-    new GhProfileError(message, ExitCode.NetworkError, { cause: error });
+  const wrap = (message: string, httpStatus?: number) =>
+    new GhProfileError(message, ExitCode.NetworkError, {
+      cause: error,
+      status: httpStatus,
+    });
 
-  if (status === 404) return wrap(`GitHub user "${username}" was not found.`);
+  if (status === 404)
+    return wrap(`GitHub user "${username}" was not found.`, 404);
   if (status === 401) {
     return wrap('GitHub rejected the token. It may be invalid or expired.');
   }
@@ -105,6 +119,7 @@ export function toFriendlyError(
       : '';
     return wrap(
       `GitHub API rate limit reached.${when} Use --token or GITHUB_TOKEN for a higher limit.`,
+      429,
     );
   }
   return wrap(`Could not fetch data from GitHub: ${errorMessage(error)}`);

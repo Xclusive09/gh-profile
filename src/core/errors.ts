@@ -8,14 +8,22 @@ export enum ExitCode {
   ConfigError = 6,
 }
 
+interface GhProfileErrorOptions extends ErrorOptions {
+  status?: number;
+}
+
 /** An expected failure with a user-readable message and a CLI exit code. */
 export class GhProfileError extends Error {
+  /** 404 for an unknown user, 429 for a rate limit; otherwise unset. */
+  readonly status?: number;
+
   constructor(
     message: string,
     public readonly code: ExitCode = ExitCode.GeneralError,
-    options?: ErrorOptions,
+    options: GhProfileErrorOptions = {},
   ) {
     super(message, options);
+    this.status = options.status;
     this.name = 'GhProfileError';
   }
 }

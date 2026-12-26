@@ -5,19 +5,23 @@ Generate a GitHub profile README from your public activity.
 [![CI](https://github.com/Xclusive09/gh-profile/actions/workflows/ci.yml/badge.svg)](https://github.com/Xclusive09/gh-profile/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-gh-profile reads your repositories, languages and stats from the GitHub API and writes a Markdown file you can drop into your profile repository. A [web UI](RoadMap.md) is in development.
+gh-profile reads your repositories, languages and stats from the GitHub API and writes a Markdown file you can drop into your profile repository. There is also a [web app](https://gh-profile.onrender.com), which you can [host yourself](docs/deploy.md).
 
 ## Install
 
-Requires Node.js 20.10 or newer and [pnpm](https://pnpm.io).
+Requires Node.js 20.10 or newer.
 
 ```bash
-git clone https://github.com/Xclusive09/gh-profile.git
-cd gh-profile
-pnpm install
-pnpm build
-pnpm link --global
+npm install -g gh-profile-cli
 ```
+
+Or run it without installing:
+
+```bash
+npx gh-profile-cli generate <username>
+```
+
+The package is called `gh-profile-cli`; the command is `gh-profile`. To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Use
 
@@ -29,17 +33,17 @@ gh-profile preview <username> -t showcase           # print, write nothing
 gh-profile templates                                # list templates
 ```
 
-| Flag                      | What it does                                              |
-| ------------------------- | --------------------------------------------------------- |
-| `-t, --template <name>`   | `minimal` (default), `showcase`, `stats-heavy`, or custom |
-| `--tools <list>`          | Tools and frameworks to show, comma-separated             |
-| `--token <token>`         | GitHub token. Defaults to the `GITHUB_TOKEN` variable     |
-| `-c, --config <path>`     | Config file. Defaults to `gh-profile.config.json`         |
-| `--enable-plugin <name>`  | Turn a plugin on. Repeatable                              |
-| `--disable-plugin <name>` | Turn a plugin off. Repeatable                             |
-| `-o, --output <path>`     | Output file (`generate` only)                             |
-| `-f, --force`             | Overwrite an existing file (`generate` only)              |
-| `-l, --local`             | Download images into `assets/` (`generate` only)          |
+| Flag                      | What it does                                                 |
+| ------------------------- | ------------------------------------------------------------ |
+| `-t, --template <name>`   | `minimal` (default), or any name from `gh-profile templates` |
+| `--tools <list>`          | Tools and frameworks to show, comma-separated                |
+| `--token <token>`         | GitHub token. Defaults to the `GITHUB_TOKEN` variable        |
+| `-c, --config <path>`     | Config file. Defaults to `gh-profile.config.json`            |
+| `--enable-plugin <name>`  | Turn a plugin on. Repeatable                                 |
+| `--disable-plugin <name>` | Turn a plugin off. Repeatable                                |
+| `-o, --output <path>`     | Output file (`generate` only)                                |
+| `-f, --force`             | Overwrite an existing file (`generate` only)                 |
+| `-l, --local`             | Download images into `assets/` (`generate` only)             |
 
 Without a token, GitHub allows 60 requests per hour.
 
